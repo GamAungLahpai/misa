@@ -30,7 +30,11 @@ def retrieve_documents(collection, query, where, top_k=5):
     return documents
 
 
-def retrieve_course_knowledge(query, course_code, top_k=5):
+def retrieve_course_knowledge(
+    query: str,
+    course_code: str,
+    top_k: int = 5
+):
 
     collection = get_course_collection()
 
@@ -47,10 +51,10 @@ def retrieve_course_knowledge(query, course_code, top_k=5):
     )
 
 def retrieve_feedback(
-    query,
-    course_code,
-    top_k=5,
-    min_difficulty=None
+    query: str,
+    course_code: str,
+    top_k: int = 5,
+    min_difficulty: int | None = None
 ):
     collection = get_feedback_collection()
 
