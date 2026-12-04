@@ -1,8 +1,16 @@
 from flask import Flask, jsonify
 
+from backend.routes.courses import courses_bp
+from backend.routes.curriculum import curriculum_bp
+from backend.routes.feedback import feedback_bp
+
 
 def create_app():
     app = Flask(__name__)
+
+    app.register_blueprint(courses_bp)
+    app.register_blueprint(curriculum_bp)
+    app.register_blueprint(feedback_bp)
 
     @app.get("/api/health")
     def health():
