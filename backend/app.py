@@ -3,6 +3,7 @@ from flask import Flask, jsonify
 from backend.routes.courses import courses_bp
 from backend.routes.curriculum import curriculum_bp
 from backend.routes.feedback import feedback_bp
+from backend.routes.chat import chat_bp
 
 
 def create_app():
@@ -11,6 +12,7 @@ def create_app():
     app.register_blueprint(courses_bp)
     app.register_blueprint(curriculum_bp)
     app.register_blueprint(feedback_bp)
+    app.register_blueprint(chat_bp)
 
     @app.get("/api/health")
     def health():
