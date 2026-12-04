@@ -27,6 +27,7 @@ async def process_request(
         "route": INTENT_ROUTES[classification.intent],
         "courses": [],
         "academic_year": classification.academic_year,
+        "requires_planning": classification.requires_planning,
         "clarification": None
     }
 

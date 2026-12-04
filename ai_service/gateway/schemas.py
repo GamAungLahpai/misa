@@ -18,3 +18,4 @@ class GatewayResult(BaseModel):
 
     course_references: list[str]
     academic_year: str | None
+    requires_planning: bool
