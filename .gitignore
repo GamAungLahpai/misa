@@ -1,0 +1,30 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# IDE
+.idea/
+
+# Environment variables
+.env
+
+# Sensitive academic data
+data/raw_data.txt
+data/cleaned.md
+
+# Databases
+*.db
+*.db-wal
+*.db-shm
+chroma_db/
+
+# Frontend
+node_modules/
+dist/
+
+# macOS
+.DS_Store
+
+# Generated database storage
+storage/
