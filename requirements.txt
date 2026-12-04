@@ -7,3 +7,4 @@ opentelemetry-api==1.45.2
 chromadb
 mcp>=1.28,<2
 groq
+a2a-sdk[http-server]==1.4.0

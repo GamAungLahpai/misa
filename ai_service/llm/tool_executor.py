@@ -31,10 +31,18 @@ async def execute_tool(tool_name: str, arguments: dict):
 async def run_with_tools(
     messages: list[dict],
     model: str = GROQ_GATEWAY_MODEL,
-    max_iterations: int = 5
+    max_iterations: int = 5,
+    tool_names: set[str] | None = None
 ) -> str:
 
     tools = await get_groq_tools()
+
+    if tool_names is not None:
+        tools = [
+            tool for tool in tools
+            if tool["function"]["name"] in tool_names
+        ]
+
     messages = messages.copy()
 
     allowed_tools = {
