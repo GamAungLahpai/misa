@@ -28,3 +28,7 @@ dist/
 
 # Generated database storage
 storage/
+
+# Service logs and runtime files
+/logs/
+/.run/
