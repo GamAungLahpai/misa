@@ -30,7 +30,9 @@ The following video demonstrates MISA's course exploration,
 context-aware conversations, feedback analysis, personalized
 academic guidance, and user interface.
 
-[[Misa-Demo.mp4](../../../Misa-Demo.mp4)]
+https://github.com/user-attachments/assets/239344ca-af40-47d1-b71a-c8f4b94ca999
+
+---
 ## Core Capabilities
 
 - **Intelligent Course Exploration:** Explain course content, academic importance, prerequisites, and connections between courses using available academic information.
