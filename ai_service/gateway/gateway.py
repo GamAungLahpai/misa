@@ -14,12 +14,14 @@ INTENT_ROUTES = {
 
 async def process_request(
     question: str,
-    active_course: str | None = None
+    active_course: str | None = None,
+    conversation_history: list[dict[str, str]] | None = None
 ) -> dict:
 
     classification = await classify_request(
         question=question,
-        active_course=active_course
+        active_course=active_course,
+        conversation_history=conversation_history
     )
 
     result = {

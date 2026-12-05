@@ -26,10 +26,11 @@ Rather than replacing existing academic systems or human relationships, MISA exp
 
 ## Core Capabilities
 
-- **Intelligent Course Exploration:** Explain course content, academic importance, prerequisites, assessment methods, and connections between courses.
+- **Intelligent Course Exploration:** Explain course content, academic importance, prerequisites, and connections between courses using available academic information.
 - **Personalized Academic Guidance:** Adapt explanations and recommendations based on a student's academic context, existing knowledge, and interests.
-- **Student Experience and Insights:** Provide practical insights into course difficulty, workload, common challenges, and study strategies using authorized and privacy-filtered feedback.
-- **Career-Oriented Recommendations:** Connect academic knowledge with professional competencies, identify skill gaps, and recommend relevant learning opportunities as the system evolves.
+- **Student Experience and Insights:** Explore course difficulty, workload, common challenges, and study strategies through feedback analysis. The prototype uses synthetic feedback.
+- **Career-Oriented Recommendations:** Connect academic knowledge with professional competencies, identify skill gaps, and recommend relevant learning opportunities.
+- **Context-Aware Conversations:** Understand follow-up questions and maintain relevant academic context throughout a conversation.
 
 ## Design Vision
 
@@ -46,72 +47,131 @@ Although the initial focus is on students, the architecture is intended to suppo
 ```mermaid
 flowchart LR
     U[Student] <--> FE[React]
-    FE <--> G[AI Gateway Agent]
-    G <--> B[Flask Backend]
+    FE <--> B[Flask Backend]
     B <--> DB[(SQLite)]
-    B <--> AI[Multi-Agent System]
-    AI <--> RAG[RAG]
-    AI <--> T[MCP / API Tools]
-    AI <--> LLM[Groq]
+
+    subgraph AI[FastAPI AI Service]
+        G[AI Gateway] <--> M[Multi-Agent System]
+    end
+
+    B <--> G
+    M <--> RAG[RAG / ChromaDB]
+    M <-->|MCP| T[Academic Tools]
+    M <--> LLM[Groq]
+    T <--> B
 ```
 
 MISA uses a two-layer AI architecture:
 
-- **Lightweight Gateway Agent:** Understands natural-language requests, identifies missing information, and routes requests to appropriate tools or AI specialists.
-- **Main AI Layer:** Handles complex academic questions through specialized agents, knowledge retrieval, and LLM reasoning.
+- **Lightweight AI Gateway:** Understands natural-language requests, resolves academic context, identifies missing information, and determines the appropriate execution strategy.
+- **Main AI Layer:** Coordinates specialized agents through the Agent-to-Agent (A2A) protocol, combining structured data retrieval, semantic search, and LLM reasoning.
 
-The gateway minimizes unnecessary reasoning by delegating factual operations to deterministic software components whenever possible.
+Simple academic requests are delegated directly to relevant specialists, while complex questions can involve structured planning, concurrent agent execution, and response synthesis.
+
+The system minimizes unnecessary AI reasoning by delegating structured queries and numerical calculations to deterministic software components.
+
+For detailed architecture, service boundaries, and communication workflows, see [System Design](docs/system_design.md).
+
+## Extensibility and Interoperability
+
+MISA is designed as a reusable academic intelligence system rather than an AI feature tightly coupled to a single application.
+
+The architecture supports extensibility through three complementary interfaces:
+
+| Interface | Purpose |
+|---|---|
+| REST API | Integrate MISA's AI capabilities into other applications |
+| MCP | Enable other AI systems to reuse academic tools and knowledge retrieval |
+| A2A | Extend the multi-agent architecture with additional compatible specialists |
+
+Separating application logic, AI reasoning, and tool execution enables independent development and reduces dependencies between system components.
+
+External integrations would require appropriate authorization and access controls.
 
 ## Technology Stack
 
 | Component | Technology |
 |---|---|
-| Frontend | React |
-| Main Backend | Flask |
+| Frontend | React (planned interface) |
+| Application Backend | Flask |
 | Application Database | SQLite |
 | Independent AI Service | FastAPI |
-| AI Architecture | Multi-Agent System |
+| AI Architecture | Hybrid Multi-Agent System |
 | LLM Inference | Groq |
+| Gateway Model | GPT-OSS 20B |
+| Reasoning Model | GPT-OSS 120B |
 | Knowledge Retrieval | RAG |
 | Vector Database | ChromaDB |
-| Tool Integration | MCP / REST API |
+| Embedding Model | all-MiniLM-L6-v2 |
+| Tool Integration | Model Context Protocol (MCP) |
+| Agent Communication | Agent-to-Agent Protocol (A2A) |
+| Data Validation | Pydantic |
+| Service Communication | REST / HTTPX / JSON-RPC |
 
 ## MVP Scope
 
 The initial prototype focuses on the Information Technology degree programme, particularly the Machine Learning specialization.
 
+The prototype dataset includes detailed metadata for 18 course implementations and 540 synthetic student feedback records.
+
 The MVP is designed to demonstrate:
 
 - Conversational course exploration.
-- Academic information retrieval.
-- Course assessment and prerequisite guidance.
-- Synthetic student feedback analysis.
+- Structured academic information retrieval.
+- Curriculum and prerequisite guidance.
+- Numerical and qualitative feedback analysis.
 - Personalized course preparation recommendations.
+- Career-oriented academic guidance.
 - Anonymous, context-aware conversations.
+- Selective multi-agent reasoning.
 - Privacy-aware data ingestion.
 
-Broader curriculum coverage, advanced career recommendations, institutional authentication, and live academic system integration are planned as potential future extensions.
+Broader curriculum coverage, advanced career recommendations, institutional authentication, and live academic system integration are potential future extensions.
+
+See [MVP Scope](docs/mvp_doc.md) for detailed requirements and project boundaries.
 
 ## Data Privacy and Responsible AI
 
-MISA is developed as an independent proof of concept. Internal academic materials and institutional datasets are not included in the public repository. All student feedback used in the MVP is synthetically generated and does not represent actual student experiences or institutional statistics.
+MISA is developed as an independent proof of concept and is not an official Metropolia service.
 
-The system is designed with a privacy-aware data ingestion pipeline that aims to remove personal identifiers, sensitive information, access credentials, and other confidential content before indexing or AI processing.
+All student feedback used in the MVP is synthetically generated and does not represent actual student experiences or institutional statistics.
 
-Future integration with Metropolia's academic systems and actual student feedback would require institutional authorization, validated privacy safeguards, and compliance with applicable data protection requirements.
+Academic document indexing requires appropriate source authorization. Restricted academic materials, institutional datasets, credentials, and private conversation data must remain outside the public repository.
 
+Relevant conversation context is transmitted to the external LLM provider during inference.
+
+Future integration with Metropolia's academic systems and actual student feedback would require institutional authorization, validated privacy safeguards, access controls, and compliance with applicable data protection requirements.
 
 ## Documentation
 
-- [System Design](docs/system_design.md)
+The complete technical documentation is available in the [Documentation Index](docs/README.md).
+
+### System Design
+
 - [MVP Scope](docs/mvp_doc.md)
+- [System Architecture](docs/system_design.md)
 - [Entity Relationship Diagram](docs/erd.md)
 
-## Project Status
+### Application Backend
 
-**Currently under development — MVP stage.**
+- [Backend Implementation](docs/backend_implementation.md)
+- [Chat API and Conversational Memory](docs/chat_memory_implementation.md)
 
-This project is an independent proof of concept developed as part of an application for Metropolia's AI development projects. It is not an official Metropolia service.
+### AI Infrastructure
+
+- [Retrieval-Augmented Generation](docs/rag_implementation.md)
+- [Model Context Protocol](docs/mcp_implementation.md)
+- [LLM Integration and Tool Calling](docs/llm_implementation.md)
+
+### Agent Architecture
+
+- [AI Gateway](docs/gateway_implementation.md)
+- [Agent-to-Agent Architecture](docs/a2a_implementation.md)
+- [Hybrid Multi-Agent Orchestration](docs/orchestration_implementation.md)
+
+### Operational Guides
+
+Installation, environment configuration, local execution, testing, and deployment guides are listed in the [Documentation Index](docs/README.md#operational-guides).
 
 ## Long-Term Vision
 

@@ -23,9 +23,12 @@ async def orchestrate_request(
     student_context: dict[str, Any] | None = None
 ) -> dict[str, Any]:
 
+    context = dict(student_context or {})
+
     gateway_result = await process_request(
         question=question,
-        active_course=active_course
+        active_course=active_course,
+        conversation_history=context.get("conversation_history", [])
     )
 
     intent = gateway_result["intent"]
@@ -33,8 +36,6 @@ async def orchestrate_request(
     courses = gateway_result["courses"]
     academic_year = gateway_result["academic_year"]
     clarification = gateway_result["clarification"]
-
-    context = dict(student_context or {})
 
     if academic_year:
         context["academic_year"] = academic_year
@@ -61,7 +62,8 @@ async def orchestrate_request(
 
         plan = await create_plan(
             question=question,
-            gateway_result=gateway_result
+            gateway_result=gateway_result,
+            student_context=context
         )
 
         results = await execute_plan(

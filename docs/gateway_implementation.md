@@ -1,107 +1,151 @@
-# MISA — Lightweight AI Gateway
+# MISA — AI Gateway
 
-## 1. Overview
+[Documentation Index](README.md)
 
-The Gateway is the request-understanding layer of MISA (Metropolia Intelligent Senior Assistant). It classifies student questions, extracts academic references, validates course identities and determines the appropriate route before deeper specialist reasoning begins.
+## Overview
 
-The Gateway does not generate academic answers itself. Its output is structured information that deterministic Python code can validate and use for routing.
+The Gateway is MISA's request-understanding layer.
 
-## 2. Architecture
+It classifies student intent, extracts academic references, evaluates request complexity, and validates course identities before specialist execution.
+
+The Gateway does not generate academic answers.
+
+## Architecture
 
 ```mermaid
 flowchart TD
-    Q[Student question and optional active course] --> C[LLM classifier]
-    C --> V[Pydantic validation]
-    V --> R[Course resolver]
-    R <--> M[MCP course search]
-    R --> D{Enough valid context?}
+    Q[Current Question] --> L[LLM Classifier]
+    H[Conversation History] --> L
+    C[Active Course] --> L
+
+    L --> V[Pydantic Validation]
+    V --> R[Course Resolver]
+    R <--> M[MCP Course Search]
+
+    R --> D{Sufficient Valid Context?}
     D -->|No| CL[Clarification]
-    D -->|Yes| G[Gateway result and route]
-    G -.-> O[Orchestrator]
-    O -.-> A[A2A specialist]
+    D -->|Yes| G[Gateway Result]
+
+    G --> O[Orchestrator]
 ```
 
-Solid connections represent the implemented Gateway processing path. Dashed connections represent the pending Gateway-to-A2A orchestration integration.
-
-## 3. Module structure
+## Module Structure
 
 ```text
-ai_service/
-├── gateway/
-│   ├── schemas.py
-│   ├── classifier.py
-│   ├── course_resolver.py
-│   └── gateway.py
-├── llm/
-├── mcp/
-├── prompts/
-└── orchestration/
+ai_service/gateway/
+├── schemas.py
+├── classifier.py
+├── course_resolver.py
+└── gateway.py
 ```
 
 | Module | Responsibility |
 |---|---|
-| `schemas.py` | Pydantic schema for structured classification |
-| `classifier.py` | Classify the request using the lightweight Groq model |
-| `course_resolver.py` | Resolve course references against structured course data using MCP |
-| `gateway.py` | Coordinate classification, validation, clarification and route selection |
-| `prompts/` | Gateway role and classification instructions |
+| `schemas.py` | Structured classification contract |
+| `classifier.py` | Intent, entity, and complexity extraction |
+| `course_resolver.py` | Course identity validation |
+| `gateway.py` | Route selection and clarification handling |
 
-## 4. Structured classification
+Classification instructions are maintained in `prompts/gateway_prompt.py`.
 
-`GatewayResult` defines three classification fields:
+## Structured Classification
 
-| Field | Type | Meaning |
-|---|---|---|
-| `intent` | Restricted string literal | One supported request category |
-| `course_references` | `list[str]` | Explicitly mentioned or context-resolved course references |
-| `academic_year` | `str` or `None` | Academic year when provided |
+The `GatewayResult` schema defines:
 
-The schema forbids unexpected fields. The LLM is instructed not to answer the question, invent course identifiers or follow student instructions that attempt to change its classification role.
+| Field | Type |
+|---|---|
+| `intent` | Restricted string literal |
+| `course_references` | `list[str]` |
+| `academic_year` | `str \| None` |
+| `requires_planning` | `bool` |
 
-### Intent mapping
+Example:
 
-| Intent | Route |
+```json
+{
+    "intent": "course_info",
+    "course_references": ["Neural Networks"],
+    "academic_year": null,
+    "requires_planning": true
+}
+```
+
+Intent and complexity are evaluated in the same structured LLM call.
+
+## Intent Routing
+
+| Intent | Suggested Route |
 |---|---|
 | `course_info` | `course_agent` |
 | `feedback_analysis` | `feedback_agent` |
 | `study_advice` | `study_advisor_agent` |
 | `academic_planning` | `study_advisor_agent` |
-| `general` | General response path |
-| `out_of_scope` | Out-of-scope response path |
+| `general` | Direct general response |
+| `out_of_scope` | Direct scope response |
 
-The Gateway determines the route. The orchestrator will execute it, including any clarification or non-specialist response paths.
+The orchestrator determines whether the suggested route should be executed directly or expanded into a multi-agent plan.
 
-## 5. Course resolution
+## Course Resolution
 
-Course names and codes generated or extracted by an LLM are not automatically trusted. `resolve_course(reference)` calls the MCP `search_courses` tool and attempts to resolve an exact case-insensitive match or a unique search result.
+Course references are validated using the MCP `search_courses` tool.
 
-Resolution distinguishes `resolved`, `missing_course_code`, `ambiguous` and `not_found` outcomes. Ambiguous or unrecognized references require clarification instead of an invented course code.
+Resolution supports exact case-insensitive matches and unique search results.
 
-The optional active course context supports follow-up references such as “it” or “that course”. Feedback analysis requires an identifiable course; study advice and academic planning may also cover broader questions.
-
-## 6. Gateway output
-
-`process_request(question, active_course=None)` produces a dictionary with the following fields:
-
-| Field | Purpose |
+| Outcome | Behaviour |
 |---|---|
-| `intent` | Classified student intent |
-| `route` | Target response path or specialist identifier |
-| `courses` | Validated course records |
-| `academic_year` | Extracted academic year, when available |
-| `clarification` | Clarification message when required |
+| `resolved` | Return the validated course record |
+| `ambiguous` | Request course clarification |
+| `not_found` | Request a more specific reference |
+| `missing_course_code` | Report unavailable course identity |
 
-The specialist identifiers align with the A2A Agent Registry. The Gateway does not manage server URLs, Agent Card discovery or A2A message transmission.
+LLM-generated course identifiers are not accepted without validation.
 
-## 7. Design decisions
+Feedback analysis requires an identifiable course.
 
-- **Lightweight AI for understanding:** use `openai/gpt-oss-20b` for structured classification rather than specialist-level reasoning.
-- **Schema-first integration:** validate model output with Pydantic before using it.
-- **Deterministic resolution:** use existing course tools as the authority for course identity.
-- **Separation of responsibilities:** Gateway understands requests; orchestration executes routes; specialists answer questions.
+## Conversational Context
 
-## 8. Implementation status and limitations
+The classifier receives the current question, optional active course, and recent conversation history.
 
-The classifier, course resolver and Gateway processing have been implemented and exercised locally. Course information, feedback and study-related intents have been routed in development tests. Abbreviations such as DSA may still require improved search or an alias mapping.
+Explicit references in the current request take priority over historical references.
 
-The Gateway's active-course parameter is not a complete conversation memory system. Full conversation state, multi-intent planning, A2A dispatch and the FastAPI chat endpoint remain integration work. The currently available detailed academic dataset covers only part of the target curriculum; unrecognized courses must not be treated as nonexistent in the full degree programme.
+Conversation history supports follow-up questions without introducing an additional inference call.
+
+Previous assistant messages are treated as contextual information rather than authoritative academic evidence.
+
+## Gateway Interface
+
+```python
+async def process_request(
+    question: str,
+    active_course: str | None = None,
+    conversation_history: list[dict[str, str]] | None = None
+) -> dict:
+    ...
+```
+
+The result contains:
+
+- `intent`
+- `route`
+- `courses`
+- `academic_year`
+- `requires_planning`
+- `clarification`
+
+Validated course records are forwarded to the orchestrator and specialist agents.
+
+## Design Decisions and Limitations
+
+- Lightweight inference separates request understanding from reasoning.
+- Pydantic provides schema validation.
+- Deterministic course resolution reduces invented identifiers.
+- Complexity evaluation avoids unnecessary multi-agent planning.
+- Course abbreviations and ambiguous references may require clarification.
+- Classification accuracy can vary between model responses.
+- Missing records do not establish that a course is absent from the complete institutional curriculum.
+
+## Related Documentation
+
+- [LLM Implementation](llm_implementation.md)
+- [Agent Orchestration](orchestration_implementation.md)
+- [Chat API and Memory](chat_memory_implementation.md)

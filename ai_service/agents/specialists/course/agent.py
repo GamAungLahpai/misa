@@ -20,12 +20,14 @@ COURSE_TOOLS = {
 
 async def run_course_agent(
     question: str,
-    courses: list[dict] | None = None
+    courses: list[dict] | None = None,
+    student_context: dict | None = None
 ) -> str:
 
     context = {
         "question": question,
-        "validated_courses": courses or []
+        "validated_courses": courses or [],
+        "student_context": student_context or {}
     }
 
     messages = [

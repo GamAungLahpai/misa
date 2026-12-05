@@ -1,34 +1,25 @@
-# MISA — LLM Integration and Tool Calling
+# MISA — LLM Integration
 
-## 1. Overview
+[Documentation Index](README.md)
 
-MISA (Metropolia Intelligent Senior Assistant) is an independent academic guidance proof of concept for Metropolia University of Applied Sciences. The LLM layer provides reusable model inference, structured request understanding and tool-assisted reasoning for the Gateway and specialist agents.
+## Overview
 
-This layer is independent of the A2A transport and the Flask database implementation. It builds on the previously implemented MCP tools and RAG retrieval pipeline.
+The LLM layer provides shared model inference, structured request understanding, and tool-assisted reasoning.
 
-## 2. Model strategy
+Model access is separated from specialist logic, application persistence, and A2A communication.
 
-| Responsibility | Configured model |
+## Model Configuration
+
+| Responsibility | Model |
 |---|---|
-| Lightweight Gateway classification | `openai/gpt-oss-20b` |
+| Gateway classification and planning | `openai/gpt-oss-20b` |
 | Specialist reasoning and synthesis | `openai/gpt-oss-120b` |
 
-Both models are accessed through Groq using the asynchronous Python SDK. Model identifiers are configurable rather than embedded in individual agents. The Gateway uses structured output to classify requests; specialists use the reasoning model for academic guidance.
+Models are accessed through the asynchronous Groq Python SDK.
 
-```mermaid
-flowchart TD
-    G[Gateway] --> S[Structured completion]
-    A[Specialist agents] --> T[Tool-assisted completion]
-    S --> L[Shared Groq client]
-    T --> L
-    T <--> M[MCP client]
-    M <--> MS[MCP server]
-    MS --> F[Flask REST API]
-    MS --> R[ChromaDB retrieval]
-    L <--> P[Groq inference API]
-```
+Model identifiers are configurable through environment variables.
 
-## 3. Module structure
+## Module Structure
 
 ```text
 ai_service/
@@ -37,76 +28,110 @@ ai_service/
 │   ├── groq_client.py
 │   ├── tool_adapter.py
 │   └── tool_executor.py
-├── mcp/
-│   ├── client.py
-│   └── server.py
 └── prompts/
 ```
 
 | Module | Responsibility |
 |---|---|
-| `groq_client.py` | Shared asynchronous Groq inference and structured output |
-| `tool_adapter.py` | Convert MCP tool definitions into Groq-compatible function schemas |
-| `tool_executor.py` | Execute remote MCP tools, decode results and manage the LLM tool-call loop |
-| `config.py` | Centralize model identifiers, credentials and service configuration |
-| `prompts/` | Organize prompt instructions separately from transport and model access |
+| `groq_client.py` | Text inference and structured output |
+| `tool_adapter.py` | Translate MCP schemas into Groq function definitions |
+| `tool_executor.py` | Execute tools and manage bounded inference loops |
+| `config.py` | Shared credentials and model configuration |
+| `prompts/` | Shared and role-specific instructions |
 
-## 4. Inference interfaces
+## Inference Interfaces
 
-| Function | Purpose |
+| Function | Responsibility |
 |---|---|
-| `generate_completion(...)` | Return the model's completion message, including any tool calls |
-| `generate_response(...)` | Return plain response text |
-| `generate_structured_response(messages, schema, schema_name)` | Request a strict JSON-schema response from the Gateway model |
-| `get_groq_tools()` | Discover MCP tools and adapt their schemas for model tool calling |
-| `execute_tool(tool_name, arguments)` | Invoke an MCP tool and normalize its result |
-| `run_with_tools(...)` | Run an iterative model/tool workflow until a final answer or iteration limit |
+| `generate_completion()` | Return the completion message and optional tool calls |
+| `generate_response()` | Return generated response text |
+| `generate_structured_response()` | Produce JSON-schema-constrained output |
+| `get_groq_tools()` | Discover and adapt MCP tool definitions |
+| `execute_tool()` | Invoke an MCP tool and normalize its result |
+| `run_with_tools()` | Execute bounded tool-assisted inference |
 
-The tool executor supports an optional allowlist so a specialist can expose only the tools relevant to its responsibility. The current tool loop has a default maximum of five iterations.
+Structured outputs are validated using Pydantic before being used for application decisions.
 
-## 5. Tool-calling workflow
+## Tool-Calling Workflow
 
 ```mermaid
 sequenceDiagram
     participant A as Specialist
-    participant L as LLM layer
-    participant G as Groq
-    participant M as MCP server
-    A->>L: Messages and allowed tools
-    L->>M: Discover available tool schemas
-    M-->>L: MCP tool definitions
-    loop Bounded tool-call iterations
-        L->>G: Messages and function schemas
-        G-->>L: Completion or tool calls
+    participant E as Tool Executor
+    participant L as Groq
+    participant M as MCP Server
+
+    A->>E: Messages and tool allowlist
+    E->>M: Discover tool schemas
+    M-->>E: Tool definitions
+
+    loop Maximum five iterations by default
+        E->>L: Messages and available tools
+        L-->>E: Completion or tool calls
+
         opt Tool calls requested
-            L->>M: Execute tool with arguments
-            M-->>L: Tool result
-            Note over L: Append assistant tool calls and tool results to context
+            E->>M: Execute requested tools
+            M-->>E: Tool results
+            Note over E: Append tool calls and results to context
         end
     end
-    L-->>A: Final answer
+
+    E-->>A: Final response
 ```
 
-MCP results may contain JSON serialized within text content blocks. The executor checks tool error status and decodes JSON where appropriate. Database queries and numerical feedback calculations remain outside the LLM.
+The executor checks MCP error status and decodes JSON serialized in text content blocks.
 
-The Feedback Agent also uses a deterministic evidence collection path: fetch the numerical feedback summary and all relevant synthetic comments in parallel, then use the model to synthesize an answer. Semantic retrieval remains available for more targeted questions.
+Specialists can restrict the tools exposed to the model through an allowlist.
 
-## 6. Design decisions
+The Feedback Agent uses a separate deterministic evidence collection path, retrieving summary statistics and synthetic comments concurrently before generating a response.
 
-- **Separation of concerns:** model access, tool adaptation, tool execution and specialist reasoning are separate modules.
-- **Adapter pattern:** MCP tool definitions are translated into the model provider's function-calling format.
-- **Facade pattern:** shared inference and tool-loop functions hide provider and protocol details from specialists.
-- **Deterministic execution:** validated tool calls retrieve evidence; the model interprets and explains it.
-- **Bounded execution:** limit tool-call iterations to prevent unbounded reasoning loops.
+## Prompt Composition
 
-## 7. Configuration and privacy
+```mermaid
+flowchart TD
+    B[Shared MISA Base Prompt] --> C[Course Prompt]
+    B --> F[Feedback Prompt]
+    B --> S[Study Advisor Prompt]
+    B --> Y[Synthesizer Prompt]
 
-The project uses `.env` for `GROQ_API_KEY` and configurable settings. Relevant configuration names include `GROQ_GATEWAY_MODEL`, `GROQ_REASONING_MODEL`, `FLASK_BASE_URL` and `MCP_SERVER_URL`. Do not commit credentials.
+    G[Gateway Prompt] --> GC[Structured Classification]
+    P[Planner Prompt] --> PC[Structured Planning]
+```
 
-All current student feedback is synthetic. Feedback summaries and comments must not be presented as real student experiences. Academic documents prepared locally but not authorized for external model processing must not be sent to Groq. The academic vector collection is not yet populated with approved knowledge.
+The shared base prompt defines communication style, academic grounding, contextual understanding, and feedback handling.
 
-## 8. Implementation status
+Gateway and Planner prompts remain separate because they produce structured internal decisions rather than student-facing answers.
 
-Implemented and locally exercised: Groq text inference, structured Gateway output, MCP tool adaptation, remote tool execution, iterative tool calling and specialist responses. The latest A2A tests also returned answers from the specialist services.
+## Environment Configuration
 
-Remaining work: standardized MISA personality, stronger grounding checks, consistent synthetic-data disclosure, better retrieval relevance, production error handling and complete chat orchestration. Model availability and performance can change; the model identifiers above describe the current project configuration, not a permanent provider guarantee.
+| Variable | Purpose |
+|---|---|
+| `GROQ_API_KEY` | Model provider credentials |
+| `GROQ_GATEWAY_MODEL` | Lightweight inference model |
+| `GROQ_REASONING_MODEL` | Specialist reasoning model |
+| `MCP_SERVER_URL` | Remote tool endpoint |
+| `FLASK_BASE_URL` | Academic application endpoint |
+
+Credentials must remain outside public version control.
+
+## Design Decisions
+
+- Shared provider access reduces duplicated inference code.
+- Structured outputs constrain routing and planning decisions.
+- Tool adapters isolate provider-specific function schemas.
+- Bounded execution limits uncontrolled inference loops.
+- Numerical calculations remain outside the LLM.
+
+## Limitations
+
+Model output is probabilistic. Structured output validation does not guarantee factual accuracy or appropriate reasoning.
+
+Observed responses demonstrate the need for stronger academic grounding, concise communication, and consistent synthetic-data handling.
+
+Only authorized information may be transmitted to the external inference provider.
+
+## Related Documentation
+
+- [MCP Implementation](mcp_implementation.md)
+- [AI Gateway](gateway_implementation.md)
+- [Agent Orchestration](orchestration_implementation.md)

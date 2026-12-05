@@ -1,158 +1,167 @@
 # MISA — System Design
 
-## 1. System Overview
+[Documentation Index](README.md)
 
-Metropolia Intelligent Senior Assistant (MISA) is an AI-powered academic assistant designed to provide course information, student feedback insights and personalized academic guidance through a natural-language conversational interface.
+## Overview
 
-The system separates application logic from AI intelligence, allowing independent development, deployment and integration with existing institutional systems.
+MISA combines traditional application engineering with a modular AI architecture for contextual academic guidance.
 
-MISA follows a **lightweight AI for understanding, deterministic software for execution, and advanced AI for reasoning** design principle.
+The system follows three principles:
 
-## 2. High-Level System Architecture
+- Lightweight AI for request understanding.
+- Deterministic software for data access and execution.
+- Selective specialist reasoning for academic guidance.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    U[Client] <--> F[Flask Backend]
+    F <--> DB[(SQLite)]
+    F <-->|REST| API[FastAPI]
+
+    subgraph AI[AI Processing]
+        API --> O[Orchestrator]
+        O <--> G[Gateway]
+        O <--> P[Planner]
+        O <--> A[A2A Client]
+        O <--> Y[Synthesizer]
+    end
+
+    subgraph Specialists
+        A <--> C[Course Agent]
+        A <--> FA[Feedback Agent]
+        A <--> S[Study Advisor]
+    end
+
+    G --> MCP[MCP Server]
+    C --> MCP
+    FA --> MCP
+    S --> MCP
+
+    MCP --> F
+    MCP --> R[(ChromaDB)]
+
+    G --> L[Groq]
+    P --> L
+    Y --> L
+    C --> L
+    FA --> L
+    S --> L
+```
+
+The client communicates with Flask. Flask owns persistent application state and forwards AI requests to FastAPI.
+
+The AI components access structured data through Flask APIs rather than directly querying SQLite.
+
+## Service Boundaries
+
+| Service | Port | Responsibility |
+|---|---:|---|
+| Flask | 5000 | Application APIs and persistence |
+| FastAPI | 8000 | Chat processing and orchestration |
+| MCP | 8001 | Academic and retrieval tools |
+| Course Agent | 8002 | Course and curriculum guidance |
+| Feedback Agent | 8003 | Feedback analysis |
+| Study Advisor | 8004 | Personalized academic recommendations |
+
+All services use local endpoints in the prototype.
+
+The intended frontend is a React application consuming the Flask conversation API.
+
+## AI Processing Architecture
+
+```mermaid
+flowchart TD
+    Q[Question and Context] --> G[Gateway]
+    G --> O{Execution Strategy}
+
+    O -->|General or clarification| R[Direct Response]
+    O -->|Simple academic request| A[Single Specialist]
+    O -->|Complex request| P[Planner]
+
+    P --> E[Concurrent Execution]
+    E --> S[Response Synthesis]
+
+    A --> R
+    S --> R
+```
+
+### Request Understanding
+
+The Gateway uses a lightweight LLM to classify intent, extract course references, and evaluate whether multi-agent planning is required.
+
+Course references are validated against structured application data before delegation.
+
+### Specialist Reasoning
+
+The orchestrator uses direct A2A delegation for simple academic questions.
+
+Complex requests use a bounded execution plan containing independent specialist tasks. Tasks execute concurrently, and their available responses are synthesized when necessary.
+
+## Data Architecture
 
 ```mermaid
 flowchart LR
-    U[User] <--> FE[React Frontend]
-    FE <--> A1[First AI Layer<br/>Single Gateway Agent]
-    A1 <--> BE[Flask Backend]
-    BE <--> A2[Main AI Layer<br/>Multi-Agent System]
-    BE <--> DB[(SQLite)]
+    A[Academic Metadata] --> I[Ingestion]
+    B[Synthetic Feedback] --> I
+
+    I --> DB[(SQLite)]
+    I --> V[(ChromaDB)]
+
+    D[Academic Documents] --> P[Parsing and Chunking]
+    P --> C[Authorization Gate]
+    C -->|Approved content only| V
 ```
 
-The gateway agent understands the student's request, checks for missing academic context and determines the appropriate execution path. Flask handles application logic and structured data access. Requests requiring deeper reasoning are forwarded to the main multi-agent system.
-
-Both AI layers belong to the independent FastAPI AI service. The diagram represents the logical request flow rather than the physical network topology.
-
-## 3. Technology Stack
-
-| Component | Technology |
+| Data Store | Content |
 |---|---|
-| Frontend | React |
-| Main Backend | Flask |
-| Application Database | SQLite |
-| Independent AI Service | FastAPI |
-| First AI Layer | Single Gateway Agent |
-| Main AI Layer | Multi-Agent System |
-| LLM Inference | Groq-hosted models |
-| Knowledge Retrieval | RAG |
-| Vector Store | ChromaDB |
-| Tool Integration | MCP / REST API |
-| Service Communication | REST API / JSON |
+| SQLite | Curricula, courses, relationships, numerical feedback, sessions, messages |
+| ChromaDB | Synthetic feedback comments, embeddings, authorized academic knowledge |
 
-## 4. Two-Layer AI Architecture
+Structured queries and numerical calculations use SQLite. Semantic retrieval uses ChromaDB.
 
-The AI service consists of a lightweight gateway agent and a multi-agent reasoning layer. Both use Groq-hosted LLMs, with different model capabilities suited to their responsibilities.
+The academic knowledge collection remains empty until appropriate document authorization is established.
 
-```mermaid
-flowchart TD
-    Q[Student Request] --> G[Layer 1: Single Gateway Agent]
-    G --> D{Request Evaluation}
+## Communication Protocols
 
-    D -->|Missing Context| C[Ask for Clarification]
-    D -->|Sufficient Context| B[Flask Backend]
-
-    B -->|Factual Request| T[API / MCP Tools]
-    B -->|Reasoning Required| O[Layer 2: Multi-Agent System]
-
-    O --> K[Relevant Specialists, Tools and RAG]
-    K --> L[LLM Reasoning]
-
-    C --> R[Response to User]
-    T --> R
-    L --> R
-```
-
-### 4.1 Layer 1 — Lightweight Gateway Agent
-
-A single agent using a fast, lightweight Groq-hosted LLM to understand free-text student requests.
-
-Its responsibilities include:
-
-- Identify user intent and extract relevant academic context.
-- Detect missing information, such as course name, course code or academic year, when required.
-- Ask clarification questions and use existing conversation context.
-- Route simple requests to deterministic backend operations.
-- Forward complex or ambiguous requests to the main AI layer.
-
-Extracted information is validated against authoritative application data using deterministic logic. The gateway does not perform deep academic reasoning.
-
-### 4.2 Layer 2 — Multi-Agent Reasoning
-
-The main AI layer handles requests requiring interpretation, synthesis and personalized academic guidance.
-
-| Component | Responsibility |
+| Interface | Protocol |
 |---|---|
-| AI Orchestrator | Coordinates specialists and execution flow |
-| Course Agent | Course content, prerequisites and learning outcomes |
-| Feedback Agent | Student experiences, workload and difficulty analysis |
-| Study Advisor Agent | Study strategies and personalized recommendations |
-| Shared Tools and RAG | Retrieve relevant academic data and knowledge |
-| Groq-hosted LLM | Reasoning and response generation |
+| Client to Flask | REST / JSON |
+| Flask to FastAPI | REST / JSON |
+| AI components to tools | MCP Streamable HTTP |
+| Orchestrator to specialists | A2A JSON-RPC |
+| LLM inference | Groq API |
 
-Only relevant specialists are activated. Deterministic retrieval and statistical calculations are preferred before LLM-based reasoning.
+MCP standardizes tool access. A2A standardizes specialist communication. These protocols serve complementary purposes.
 
-## 5. Data and Knowledge Architecture
+## Design Decisions
 
-MISA separates external academic data sources, structured application data and AI knowledge retrieval. An independent data ingestion layer allows the system to integrate multiple authorized sources without depending on a single institutional database.
+| Decision | Rationale |
+|---|---|
+| Separate Flask and FastAPI services | Decouple application state from AI processing |
+| SQLite and ChromaDB | Separate structured queries from semantic retrieval |
+| Lightweight Gateway model | Limit unnecessary specialist reasoning |
+| Selective agent orchestration | Avoid activating unrelated specialists |
+| A2A service boundaries | Support independent specialist implementations |
+| Shared MCP tools | Reuse existing data-access functionality |
+| Bounded conversational memory | Control historical context size |
 
-```mermaid
-flowchart TD
-    S[Academic Systems / Feedback Platforms / Documents]
-    S --> I[Data Ingestion Layer]
-    I --> P[Privacy Filtering and Data Processing]
+The distributed architecture demonstrates interoperable service boundaries but introduces more operational overhead than a single-process implementation.
 
-    P -->|Structured Data and Aggregated Ratings| DB
-    P -->|Sanitized Text and Embeddings| VDB
+## Security and Privacy Boundaries
 
-    subgraph APP[Application Backend]
-        DB[(SQLite)] <--> BE[Flask]
-    end
+- Flask owns relational data and conversation persistence.
+- Academic tools expose read-only data operations.
+- Unauthorized academic documents must not enter vector indexing or external inference.
+- Feedback data is synthetic.
+- Relevant conversation context is forwarded to the external model provider.
+- Public deployment requires authentication, authorization, retention policies, and operational safeguards.
 
-    subgraph AI[FastAPI AI Service]
-        VDB[(ChromaDB)] <--> RAG[RAG System]
-        RAG <--> A[AI Layers]
-    end
+## Related Documentation
 
-    BE <-->|API / MCP| A
-```
-
-### Data Ingestion Layer
-
-Academic information may originate from institutional systems such as OMA / Peppi, feedback platforms such as Microsoft Forms, or academic documents and authorized file exports. The exact institutional integrations and access permissions remain to be confirmed.
-
-For the MVP, public academic information and synthetic feedback can be imported from CSV, JSON or Excel files. The ingestion layer processes and distributes data according to its intended use.
-
-### Application Database — SQLite
-
-SQLite is owned by Flask and serves as the authoritative source of structured data within MISA.
-
-Potential contents include:
-
-- Courses, curricula, credits, prerequisites and academic years.
-- Learning outcomes and assessment criteria.
-- Privacy-safe aggregated feedback statistics, such as difficulty, workload and ratings.
-- Conversation context.
-
-Original feedback records can remain in their authorized source systems and do not need to be duplicated in SQLite.
-
-The AI service accesses structured data through controlled APIs or MCP tools rather than directly accessing SQLite.
-
-### AI Knowledge Store — RAG
-
-RAG and ChromaDB are owned by the independent AI service.
-
-The vector store contains sanitized qualitative feedback, course descriptions, academic documents and other relevant textual knowledge, together with their embeddings and metadata.
-
-Retrieval can be filtered by course ID, academic year and document type.
-
-The vector store contains derived knowledge rather than replacing the original data sources.
-
-### Feedback Privacy Filtering
-
-Before feedback is stored or indexed in MISA, the ingestion layer removes or redacts personal identifiers, sensitive information and potentially identifying details.
-
-Feedback that cannot be safely anonymized is excluded from AI retrieval. Aggregated statistics must also avoid exposing identifiable individuals.
-
-Only authorized, privacy-filtered feedback is made available to AI components.
-
-The MVP uses public academic information and clearly identified synthetic feedback. Production use of institutional feedback requires authorization and validation of the privacy controls.
+- [Backend Implementation](backend_implementation.md)
+- [RAG Implementation](rag_implementation.md)
+- [AI Gateway](gateway_implementation.md)
+- [Agent Orchestration](orchestration_implementation.md)
+- [Chat API and Memory](chat_memory_implementation.md)

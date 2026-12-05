@@ -26,7 +26,8 @@ async def handle_request(request: AgentRequest) -> str:
 
     return await run_feedback_agent(
         question=request.question,
-        course_code=course_code
+        course_code=course_code,
+        student_context=request.student_context
     )
 
 

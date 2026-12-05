@@ -15,7 +15,8 @@ async def handle_request(request: AgentRequest) -> str:
 
     return await run_course_agent(
         question=request.question,
-        courses=request.courses
+        courses=request.courses,
+        student_context=request.student_context
     )
 
 

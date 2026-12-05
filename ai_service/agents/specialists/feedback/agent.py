@@ -9,7 +9,8 @@ from ai_service.prompts.feedback_prompt import FEEDBACK_SYSTEM_PROMPT
 
 async def run_feedback_agent(
     question: str,
-    course_code: str
+    course_code: str,
+    student_context: dict | None = None
 ) -> str:
 
     statistics, feedback = await asyncio.gather(
@@ -30,6 +31,7 @@ async def run_feedback_agent(
     context = {
         "course_code": course_code,
         "question": question,
+        "student_context": student_context or {},
         "statistics": statistics,
         "feedback": feedback
     }

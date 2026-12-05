@@ -1,60 +1,65 @@
 # MISA — MVP Scope
 
-## 1. Objective
+[Documentation Index](README.md)
 
-Develop a functional prototype of the Metropolia Intelligent Senior Assistant (MISA) that demonstrates AI-powered academic assistance using real curriculum information and synthetic student feedback.
+## Objective
 
-## 2. Dataset Scope
+Demonstrate an AI-powered academic guidance system that combines structured academic information, synthetic feedback, and context-aware reasoning to support students in making academic decisions.
 
-- Degree programme: Information Technology.
-- Specialization: Machine Learning.
-- Coverage: One complete curriculum.
-- Course information: Real academic data.
-- Student feedback: Clearly labelled synthetic data.
+## Dataset Scope
 
-## 3. Core Functionalities
+| Property | Scope |
+|---|---|
+| Degree programme | Information Technology |
+| Specialization | Machine Learning |
+| Curriculum | TXL24S1 |
+| Programme credits | 240 ECTS |
+| Detailed course coverage | 18 course implementations |
+| Synthetic feedback | 540 records |
+| Feedback per implementation | 30 records |
+
+The prototype covers a subset of the target curriculum. Detailed academic document indexing requires source authorization.
+
+## Functional Requirements
 
 - Natural-language academic assistance.
-- Course identification and clarification of missing information.
-- Course information and prerequisite retrieval.
-- Student feedback statistics and difficulty analysis.
-- Qualitative feedback analysis using RAG.
-- Personalized course preparation and study recommendations.
+- Course identification and clarification.
+- Course information, curriculum, and prerequisite retrieval.
+- Numerical and qualitative feedback analysis.
+- Personalized study preparation and career-oriented guidance.
+- Persistent anonymous conversations.
+- Context-aware follow-up questions.
 
-## 4. Technical Scope
+## Technical Requirements
 
-- React frontend.
-- Flask application backend with SQLite.
-- Independent FastAPI AI service.
-- Lightweight gateway agent for context validation and routing.
-- Multi-agent reasoning architecture.
-- Groq-hosted LLMs.
-- MCP and REST API tool integration.
-- RAG with ChromaDB.
-- Privacy-aware data ingestion pipeline.
+- Separation of application logic and AI processing.
+- Structured LLM-based request classification.
+- Selective specialist delegation through A2A.
+- Standardized tool access through MCP.
+- Semantic retrieval using ChromaDB.
+- Deterministic database operations and statistical calculations.
+- Conversational frontend using React.
 
-## 5. Out of Scope
+## Success Criteria
 
-- Integration with live Metropolia information systems.
-- Actual private student feedback.
-- Institutional authentication.
-- Support for multiple degree programmes.
-- Advanced recommendation algorithms.
-- Production-scale deployment.
-- LLM fine-tuning.
+| Requirement | Expected Behaviour |
+|---|---|
+| Academic retrieval | Return information supported by available data |
+| Request understanding | Identify intent and relevant courses |
+| Clarification | Request missing or ambiguous information |
+| Agent routing | Select only relevant specialists |
+| Conversational memory | Understand contextual follow-up questions |
+| Personalization | Adapt guidance to relevant student context |
+| Privacy | Prevent unauthorized data from entering AI processing |
 
-## 6. Success Criteria
+## Project Boundaries
 
-The MVP should demonstrate:
+The prototype excludes live institutional integration, private student feedback, institutional authentication, LLM fine-tuning, advanced recommendation algorithms, and production-scale deployment.
 
-- Accurate retrieval of academic information.
-- Effective clarification of incomplete requests.
-- Appropriate routing between deterministic tools and AI reasoning.
-- Context-aware and grounded academic recommendations.
-- Privacy-aware feedback processing.
-- Reasonable response latency.
-- Modular and extensible system architecture.
+The architecture is intended to support additional curricula without requiring separate AI systems for each degree programme.
 
-## 7. Data Privacy
+## Related Documentation
 
-The MVP uses authorized academic information and synthetic student feedback. Integration with actual institutional feedback requires appropriate authorization and validated privacy controls.
+- [System Design](system_design.md)
+- [Database Design](erd.md)
+- [Chat API and Memory](chat_memory_implementation.md)

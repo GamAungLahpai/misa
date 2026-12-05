@@ -33,7 +33,8 @@ class ExecutionPlan(BaseModel):
 
 async def create_plan(
     question: str,
-    gateway_result: dict[str, Any]
+    gateway_result: dict[str, Any],
+    student_context: dict[str, Any] | None = None
 ) -> ExecutionPlan:
 
     courses = gateway_result["courses"]
@@ -52,6 +53,7 @@ async def create_plan(
         "suggested_route": gateway_result["route"],
         "courses": courses,
         "academic_year": gateway_result["academic_year"],
+        "student_context": student_context or {},
         "available_agents": available_agents
     }
 

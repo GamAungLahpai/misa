@@ -1,10 +1,13 @@
-# MISA — Entity Relationship Diagram
+# MISA — Database Design
 
-## 1. Overview
+[Documentation Index](README.md)
 
-MISA uses SQLite as its relational application database, managed by the Flask backend. The database organizes curriculum information, course implementations, synthetic student feedback and anonymous conversations.
+## Overview
 
-## 2. Entity Relationship Diagram
+SQLite stores MISA's structured academic information, synthetic feedback, and anonymous conversation state.
+
+The database is owned by the Flask backend. AI components retrieve structured data through REST APIs and MCP tools.
+## Entity Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -18,38 +21,8 @@ erDiagram
     COURSE o|--o{ CHAT_SESSION : context
     CHAT_SESSION ||--o{ CHAT_MESSAGE : contains
 ```
-
-## 3. Entity Responsibilities
-
-### Academic Structure
-
-- **CURRICULUM:** Represents a degree programme's curriculum and specialization.
-- **CURRICULUM_SECTION:** Organizes courses into academic categories, such as orientation, professional and elective studies.
-- **COURSE:** Stores core course information, including course code, name and ECTS credits.
-- **CURRICULUM_COURSE:** Connects courses to curriculum sections, allowing a course to appear in multiple curricula without duplicating its record.
-- **COURSE_IMPLEMENTATION:** Represents a specific offering of a course, allowing academic years, assessment information and feedback to be distinguished.
-- **COURSE_RELATIONSHIP:** Represents relationships between courses, including prerequisites and recommended parallel courses.
-
-### Student Feedback
-
-- **COURSE_FEEDBACK:** Stores individual synthetic feedback records associated with a specific course implementation. Numerical statistics are calculated using SQL, while sanitized comments are indexed in ChromaDB for qualitative analysis.
-
-### Conversation Management
-
-- **CHAT_SESSION:** Maintains anonymous conversation context, optionally associated with a selected course.
-- **CHAT_MESSAGE:** Stores messages belonging to an anonymous chat session.
-
-The MVP does not require user accounts or authentication.
-
-## 4. Relationship with RAG
-
-ChromaDB is maintained separately within the FastAPI AI service and is not part of the relational ERD. It stores authorized course knowledge and sanitized feedback text with embeddings and shared course and implementation identifiers.
-
-SQLite supports structured queries and statistical analysis, while ChromaDB supports semantic retrieval. The AI service accesses SQLite through controlled Flask APIs or MCP tools.
-
-## 5. Detailed ERD — Fields and Keys
-
-The following physical-level ERD expands the logical diagram above with the fields, SQLite data types, primary keys and foreign keys defined in the proposed `backend/database/schema.sql`. Entity names correspond to the SQL table names.
+--- 
+## Detail Entity Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -137,24 +110,52 @@ erDiagram
     }
 ```
 
-### Key notation
+## Entity Responsibilities
 
-- **PK (Primary Key):** Uniquely identifies a record.
-- **FK (Foreign Key):** References a record in another table.
-- **UK (Unique Key):** Prevents duplicate non-null values in the column.
-- **Nullable:** The field may be unknown or unspecified.
-- **Cardinality:** `||` means exactly one, `o|` means zero or one, and `o{` means zero or many.
+| Entity | Responsibility |
+|---|---|
+| `curriculums` | Degree programme and specialization metadata |
+| `curriculum_sections` | Academic categories and credit requirements |
+| `courses` | Shared course identity and credits |
+| `curriculum_courses` | Association between courses and curriculum sections |
+| `course_implementations` | Individual course offerings |
+| `course_relationships` | Prerequisites and other course dependencies |
+| `course_feedback` | Synthetic ratings, workload, and comments |
+| `chat_sessions` | Persistent anonymous conversation context |
+| `chat_messages` | Ordered conversation history |
 
-### Additional database constraints
+## Database Constraints
 
 | Table | Constraint |
 |---|---|
-| `courses` | Credits must be greater than zero. |
-| `curriculum_courses` | Each section and course pair must be unique. |
-| `course_relationships` | Each source, target and relationship type combination must be unique; a course cannot reference itself. |
-| `course_feedback` | Ratings must be between 1 and 5; workload must be non-negative; `is_synthetic` is 0 or 1 and defaults to 1. |
-| `chat_sessions` | A course association is optional; timestamps default to the current timestamp on insertion. |
-| `chat_messages` | Role must be `user` or `assistant`; deleting a session cascades to its messages. |
+| `courses` | Credits must be positive |
+| `curriculum_courses` | Unique section and course pair |
+| `course_relationships` | Unique source, target, and relationship type; no self-reference |
+| `course_feedback` | Ratings between 1 and 5; non-negative workload; synthetic flag |
+| `chat_sessions` | Optional active course; UUID identifier |
+| `chat_messages` | User or assistant role; cascading deletion with session |
 
-The detailed diagram documents the SQL schema previously defined for the MVP. It does not introduce new tables or columns. Detailed academic knowledge remains in the separate RAG knowledge store; SQLite retains structured data and synthetic feedback records.
+Foreign key enforcement is enabled for SQLite connections.
 
+Course codes identify academic courses. Implementation codes identify individual offerings of those courses.
+
+Nullable academic fields preserve missing information without introducing invented values.
+
+## Relationship with Vector Storage
+
+ChromaDB is maintained separately from the relational database.
+
+Shared course and implementation codes connect structured academic records with textual documents and embeddings.
+
+The relational database remains responsible for structured facts and numerical statistics. ChromaDB provides semantic retrieval.
+
+## Schema Location
+
+- [`backend/database/schema.sql`](../backend/database/schema.sql)
+- [`backend/database/db.py`](../backend/database/db.py)
+
+## Related Documentation
+
+- [Backend Implementation](backend_implementation.md)
+- [RAG Implementation](rag_implementation.md)
+- [Chat API and Memory](chat_memory_implementation.md)
