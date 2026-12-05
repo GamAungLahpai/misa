@@ -13,7 +13,7 @@ The Gateway does not generate academic answers.
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     Q[Current Question] --> L[LLM Classifier]
     H[Conversation History] --> L
     C[Active Course] --> L

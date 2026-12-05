@@ -11,7 +11,7 @@ MCP separates tool execution from model reasoning and prevents AI components fro
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     A[Gateway and Specialist Agents] --> E[Tool Executor]
     E --> C[MCP Client]
     C <-->|Streamable HTTP| S[MCP Server]

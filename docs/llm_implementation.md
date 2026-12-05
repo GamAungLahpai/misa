@@ -88,7 +88,7 @@ The Feedback Agent uses a separate deterministic evidence collection path, retri
 ## Prompt Composition
 
 ```mermaid
-flowchart TD
+flowchart LR
     B[Shared MISA Base Prompt] --> C[Course Prompt]
     B --> F[Feedback Prompt]
     B --> S[Study Advisor Prompt]

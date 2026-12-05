@@ -13,7 +13,7 @@ Simple requests bypass unnecessary planning and synthesis. Complex requests acti
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     Q[Question and Student Context] --> O[Orchestrator]
     O <--> G[AI Gateway]
 

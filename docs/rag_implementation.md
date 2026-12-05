@@ -11,7 +11,7 @@ SQLite supplies structured facts and numerical statistics. ChromaDB supplies tex
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     Q[Student Question] --> A[Specialist Agent]
 
     A --> M[MCP Tools]

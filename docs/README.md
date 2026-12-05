@@ -53,7 +53,7 @@ Links will be added when the corresponding guides are published.
 ## Recommended Reading Order
 
 ```mermaid
-flowchart TD
+flowchart LR
     A[MVP Scope] --> B[System Design]
     B --> C[Database Design]
     B --> D[Application Backend]

@@ -15,7 +15,7 @@ The system follows three principles:
 ## System Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     U[Client] <--> F[Flask Backend]
     F <--> DB[(SQLite)]
     F <-->|REST| API[FastAPI]
@@ -72,7 +72,7 @@ The intended frontend is a React application consuming the Flask conversation AP
 ## AI Processing Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     Q[Question and Context] --> G[Gateway]
     G --> O{Execution Strategy}
 
