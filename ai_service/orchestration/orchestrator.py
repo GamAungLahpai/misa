@@ -1,3 +1,5 @@
+import logging
+from time import perf_counter
 from typing import Any
 
 from ai_service.gateway.gateway import process_request
@@ -7,6 +9,9 @@ from ai_service.agents.common.schemas import AgentRequest
 from ai_service.orchestration.planner import create_plan
 from ai_service.orchestration.executor import execute_plan
 from ai_service.orchestration.synthesizer import synthesize_response
+
+
+logger = logging.getLogger("uvicorn.error")
 
 
 def requires_planning(gateway_result: dict[str, Any]) -> bool:
@@ -23,13 +28,18 @@ async def orchestrate_request(
     student_context: dict[str, Any] | None = None
 ) -> dict[str, Any]:
 
+    total_start = perf_counter()
     context = dict(student_context or {})
+
+    start = perf_counter()
 
     gateway_result = await process_request(
         question=question,
         active_course=active_course,
         conversation_history=context.get("conversation_history", [])
     )
+
+    logger.info("MISA | Gateway: %.2fs", perf_counter() - start)
 
     intent = gateway_result["intent"]
     route = gateway_result["route"]
@@ -60,11 +70,17 @@ async def orchestrate_request(
 
     elif requires_planning(gateway_result):
 
+        start = perf_counter()
+
         plan = await create_plan(
             question=question,
             gateway_result=gateway_result,
             student_context=context
         )
+
+        logger.info("MISA | Planner: %.2fs", perf_counter() - start)
+
+        start = perf_counter()
 
         results = await execute_plan(
             plan=plan,
@@ -72,11 +88,20 @@ async def orchestrate_request(
             student_context=context
         )
 
+        logger.info(
+            "MISA | Specialist execution: %.2fs",
+            perf_counter() - start
+        )
+
+        start = perf_counter()
+
         answer = await synthesize_response(
             question=question,
             results=results,
             student_context=context
         )
+
+        logger.info("MISA | Synthesis: %.2fs", perf_counter() - start)
 
         if len(plan.steps) > 1:
             route = "multi_agent"
@@ -91,10 +116,25 @@ async def orchestrate_request(
             student_context=context
         )
 
+        start = perf_counter()
+
         answer = await call_agent(
             agent_id=route,
             request=request
         )
+
+        logger.info(
+            "MISA | %s: %.2fs",
+            route,
+            perf_counter() - start
+        )
+
+    logger.info(
+        "MISA | Total: %.2fs | Intent: %s | Route: %s",
+        perf_counter() - total_start,
+        intent,
+        route
+    )
 
     return {
         "answer": answer,

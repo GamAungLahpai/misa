@@ -1,6 +1,6 @@
 import json
 
-from ai_service.config import GROQ_REASONING_MODEL
+from ai_service.config import GROQ_GATEWAY_MODEL
 from ai_service.llm.tool_executor import run_with_tools
 from ai_service.prompts.course_prompt import COURSE_SYSTEM_PROMPT
 
@@ -43,6 +43,6 @@ async def run_course_agent(
 
     return await run_with_tools(
         messages=messages,
-        model=GROQ_REASONING_MODEL,
+        model=GROQ_GATEWAY_MODEL,
         tool_names=COURSE_TOOLS
     )
