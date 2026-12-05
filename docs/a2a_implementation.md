@@ -11,7 +11,7 @@ A2A provides an interoperable communication boundary between the orchestrator an
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     O[Orchestrator] --> C[Shared A2A Client]
     R[Agent Registry] --> C
 

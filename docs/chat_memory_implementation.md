@@ -11,7 +11,7 @@ Flask manages conversation state in SQLite, while FastAPI processes the current 
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     U[Client] --> F[Flask Conversation API]
     F --> C[Conversation Service]
 

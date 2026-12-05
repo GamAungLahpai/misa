@@ -11,7 +11,7 @@ It provides the application-facing REST API and acts as the authoritative access
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
     C[Client] --> F[Flask Application]
 
     F --> R[Academic and Chat Routes]
