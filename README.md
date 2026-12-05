@@ -24,6 +24,13 @@ MISA aims to bridge this gap by transforming existing academic information into 
 
 Rather than replacing existing academic systems or human relationships, MISA explores how artificial intelligence can complement them and make academic knowledge more accessible, understandable, and meaningful to individual students.
 
+## Demonstration
+
+The following video demonstrates MISA's course exploration,
+context-aware conversations, feedback analysis, personalized
+academic guidance, and user interface.
+
+[[Misa-Demo.mp4](../../../Misa-Demo.mp4)]
 ## Core Capabilities
 
 - **Intelligent Course Exploration:** Explain course content, academic importance, prerequisites, and connections between courses using available academic information.

@@ -1,4 +1,6 @@
+import asyncio
 import logging
+import re
 from typing import Any, cast
 
 from groq import AsyncGroq, BadRequestError, RateLimitError
@@ -16,6 +18,47 @@ from ai_service.config import (
 
 
 logger = logging.getLogger(__name__)
+
+MAX_RETRY_WAIT = 30.0
+
+
+def get_retry_delay(error: RateLimitError) -> float | None:
+
+    message = str(error).lower()
+
+    # Do not wait for exhausted daily quotas.
+    if any(term in message for term in (
+        "tokens per day",
+        "requests per day",
+        "(tpd)",
+        "(rpd)"
+    )):
+        return None
+
+    retry_after = error.response.headers.get("retry-after")
+
+    delay = None
+
+    if retry_after is not None:
+        try:
+            delay = float(retry_after)
+        except ValueError:
+            pass
+
+    # Use the error message when the header is unavailable.
+    if delay is None:
+        match = re.search(
+            r"try again in\s+(\d+(?:\.\d+)?)\s*s\b",
+            message
+        )
+
+        if match:
+            delay = float(match.group(1))
+
+    if delay is None or not 0 <= delay <= MAX_RETRY_WAIT:
+        return None
+
+    return min(delay + 0.5, MAX_RETRY_WAIT)
 
 
 async def generate_completion(
@@ -44,34 +87,54 @@ async def generate_completion(
 
         for index, selected_model in enumerate(models):
 
-            try:
-                response = await client.chat.completions.create(
-                    model=selected_model,
-                    messages=cast(
-                        list[ChatCompletionMessageParam],
-                        cast(object, messages)
-                    ),
-                    temperature=temperature,
-                    max_completion_tokens=max_tokens,
-                    tools=cast(
-                        list[ChatCompletionToolParam],
-                        cast(object, tools)
-                    ) if tools else None,
-                    tool_choice="auto" if tools else "none"
-                )
+            for attempt in range(2):
 
-                return response.choices[0].message
+                try:
+                    response = await client.chat.completions.create(
+                        model=selected_model,
+                        messages=cast(
+                            list[ChatCompletionMessageParam],
+                            cast(object, messages)
+                        ),
+                        temperature=temperature,
+                        max_completion_tokens=max_tokens,
+                        tools=cast(
+                            list[ChatCompletionToolParam],
+                            cast(object, tools)
+                        ) if tools else None,
+                        tool_choice="auto" if tools else "none"
+                    )
 
-            except RateLimitError:
+                    return response.choices[0].message
 
-                if index == len(models) - 1:
-                    raise
+                except RateLimitError as error:
 
-                logger.warning(
-                    "Rate limit reached for %s. Falling back to %s.",
-                    selected_model,
-                    models[index + 1]
-                )
+                    # Prefer fallback before waiting.
+                    if index < len(models) - 1:
+                        logger.warning(
+                            "Rate limit reached for %s. Falling back to %s.",
+                            selected_model,
+                            models[index + 1]
+                        )
+                        break
+
+                    # Retry the final model only once.
+                    if attempt == 1:
+                        raise
+
+                    delay = get_retry_delay(error)
+
+                    if delay is None:
+                        raise
+
+                    logger.warning(
+                        "Temporary rate limit reached for %s. "
+                        "Retrying in %.2f seconds.",
+                        selected_model,
+                        delay
+                    )
+
+                    await asyncio.sleep(delay)
 
     raise RuntimeError("Unable to generate completion")
 
