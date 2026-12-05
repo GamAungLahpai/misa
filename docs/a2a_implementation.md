@@ -85,13 +85,15 @@ Agent Cards are exposed through:
 
 ## Specialist Responsibilities
 
-| Agent | Behaviour |
-|---|---|
-| Course Agent | Uses an academic tool allowlist for course and curriculum information |
-| Feedback Agent | Retrieves numerical statistics and complete synthetic feedback for one course |
-| Study Advisor | Uses the broader MCP tool set for personalized academic guidance |
+| Agent | Default Model | Behaviour |
+|---|---|---|
+| Course Agent | GPT-OSS 20B | Uses an academic tool allowlist for course and curriculum information |
+| Feedback Agent | GPT-OSS 120B | Retrieves numerical statistics and complete synthetic feedback for one course |
+| Study Advisor | GPT-OSS 120B | Uses the broader MCP tool set for personalized academic guidance |
 
 All three specialists accept optional student context.
+
+Model inference, tool caching, and rate-limit fallback are handled by the shared [LLM layer](llm_implementation.md).
 
 ## Request Contract
 
@@ -172,13 +174,16 @@ classDiagram
 
 - Agent discovery uses a static registry.
 - Requests are non-streaming and use a 120-second client timeout.
+- Frontend progressive response rendering is not native A2A streaming.
 - Each service maintains an in-memory A2A task store.
-- Persistent tasks and cancellation are not implemented.
+- Persistent tasks and task cancellation are not supported.
 - Specialists do not independently delegate to one another.
 - A2A introduces additional service and network overhead compared with direct Python calls.
+- External agent integration requires additional authentication and access controls.
 
 ## Related Documentation
 
 - [MCP Implementation](mcp_implementation.md)
 - [Agent Orchestration](orchestration_implementation.md)
+- [LLM Implementation](llm_implementation.md)
 - [Chat API and Memory](chat_memory_implementation.md)

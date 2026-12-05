@@ -6,13 +6,13 @@
 
 MISA supports persistent anonymous conversations and short-term contextual understanding.
 
-Flask manages conversation state in SQLite, while FastAPI processes the current question together with relevant academic context and recent messages.
+React provides the conversational interface, Flask manages conversation state in SQLite, and FastAPI processes questions using relevant academic context and recent messages.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    U[Client] --> F[Flask Conversation API]
+    U[React Frontend] --> F[Flask Conversation API]
     F --> C[Conversation Service]
 
     C --> S[Chat Service]
@@ -128,7 +128,7 @@ Flask uses the returned academic metadata to update persistent session context.
 
 ```mermaid
 sequenceDiagram
-    participant U as Client
+    participant U as React
     participant F as Flask
     participant DB as SQLite
     participant AI as FastAPI
@@ -139,20 +139,23 @@ sequenceDiagram
     F->>DB: Store user message
 
     F->>AI: Question and context
-    Note over AI: Classification, planning, and specialist execution
+    Note over AI: Classification and specialist execution
     AI-->>F: Answer and academic metadata
 
     F->>DB: Store assistant response
     F->>DB: Update session context
 
-    F-->>U: Final answer
+    F-->>U: Complete answer
+    Note over U: Progressive response rendering
 ```
 
 History is retrieved before the current question is stored to avoid including the same question twice.
 
+The frontend displays a waiting indicator during AI processing and progressively renders the completed response. Native response streaming is not implemented.
+
 ## Memory Architecture
 
-MISA uses structured context and bounded conversational history.
+MISA combines structured session context with bounded conversational history.
 
 ### Structured Context
 
@@ -167,7 +170,7 @@ Context update rules:
 - Store the course ID when exactly one course is resolved.
 - Clear the active course when multiple courses are resolved.
 - Preserve the active course when no new course is identified.
-- Avoid context updates during clarification.
+- Avoid automatic context updates during clarification.
 - Update the academic year when available.
 
 ### Conversational History
@@ -175,14 +178,14 @@ Context update rules:
 ```mermaid
 flowchart LR
     DB[(Complete Message History)] --> W[Latest 10 Messages]
-    W --> T[Maximum 1500 Characters per Message]
+    W --> T[1500 Characters per Message]
     T --> C[Student Context]
     C --> AI[AI Processing]
 ```
 
 The complete conversation remains stored in SQLite.
 
-Only the latest ten user and assistant messages are included in the historical context window, with a maximum of 1500 characters per message.
+Only the latest ten messages are included in the historical context window, with a maximum of 1500 characters per message.
 
 The current question is supplied separately.
 
@@ -201,24 +204,43 @@ flowchart TD
     A --> SA[Study Advisor]
 ```
 
-Context supports course reference resolution, interpretation of follow-up questions, and personalization based on relevant academic goals and learning difficulties.
+Context supports course reference resolution, interpretation of follow-up questions, and personalization based on academic goals and learning difficulties.
 
-Previous assistant responses are not authoritative academic evidence and should be verified when necessary.
+Previous assistant responses are contextual information rather than authoritative academic evidence.
+
+## Frontend Conversation Management
+
+The frontend maintains a local conversation index containing session identifiers, titles, and timestamps.
+
+| Storage | Responsibility |
+|---|---|
+| Browser localStorage | Conversation index and interface preferences |
+| SQLite | Conversation sessions, messages, and academic context |
+
+The frontend retrieves stored messages through the Flask API when an existing conversation is opened.
+
+Conversation titles are managed locally in the browser.
+
+See [Frontend Implementation](frontend_implementation.md) for interface architecture and state management.
 
 ## Error Handling
 
 | HTTP Status | Meaning |
 |---|---|
-| 200 | Successful conversation |
+| 200 | Successful conversation request |
 | 400 | Invalid request |
 | 404 | Unknown conversation session |
 | 502 | AI service communication failure |
 
-The internal FastAPI endpoint additionally applies Pydantic validation and handles processing errors.
+The internal FastAPI endpoint applies Pydantic validation and handles processing errors.
+
+The Flask AI client uses a 300-second timeout for AI requests.
+
+Model-level retries and rate-limit fallback are handled by the shared [LLM layer](llm_implementation.md).
 
 ## Verification
 
-A local multi-turn conversation demonstrated the following behaviours:
+A local multi-turn conversation demonstrated:
 
 | Follow-up | Observed Behaviour |
 |---|---|
@@ -226,16 +248,18 @@ A local multi-turn conversation demonstrated the following behaviours:
 | How should I prepare based on my weakness? | Recalled the student's mathematics difficulty |
 | Which skills should I prioritize for my career? | Recalled the ML Engineer career goal |
 
-Session retrieval also confirmed that the resolved course ID and conversation messages were persisted successfully.
+Session retrieval confirmed that academic context and conversation messages were persisted successfully.
 
 ## Limitations
 
-- Memory is limited to the bounded history window and structured session context.
+- Memory is limited to recent messages and structured session context.
 - Long-term student profiles and history summarization are not implemented.
-- History is retrieved from SQLite before being truncated in application memory.
+- History is retrieved before being truncated in application memory.
 - Requests within the same session are not explicitly synchronized.
-- External AI requests and message persistence are not atomic.
+- AI requests and message persistence are not atomic.
 - Failed AI requests may leave unanswered user messages.
+- Conversation titles and the conversation index are browser-local.
+- Native response streaming is not implemented.
 - Authentication, session authorization, and retention controls are required for public deployment.
 
 Relevant conversation context is transmitted to the external LLM provider during inference.
@@ -246,3 +270,4 @@ Relevant conversation context is transmitted to the external LLM provider during
 - [Database Design](erd.md)
 - [AI Gateway](gateway_implementation.md)
 - [Agent Orchestration](orchestration_implementation.md)
+- [Frontend Implementation](frontend_implementation.md)

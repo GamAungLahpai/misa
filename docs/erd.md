@@ -22,7 +22,7 @@ erDiagram
     CHAT_SESSION ||--o{ CHAT_MESSAGE : contains
 ```
 --- 
-## Detail Entity Relationship Diagram
+## Detailed Entity Relationship Diagram
 
 ```mermaid
 erDiagram
@@ -159,3 +159,5 @@ The relational database remains responsible for structured facts and numerical s
 - [Backend Implementation](backend_implementation.md)
 - [RAG Implementation](rag_implementation.md)
 - [Chat API and Memory](chat_memory_implementation.md)
+- [Frontend Implementation](frontend_implementation.md)
+- [Setup Guide](setup_guide.md)

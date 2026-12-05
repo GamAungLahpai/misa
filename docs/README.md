@@ -1,6 +1,8 @@
 # MISA — Technical Documentation
 
-This documentation describes the architecture, implementation, interfaces, and design decisions of the Metropolia Intelligent Senior Assistant (MISA).
+This documentation describes the architecture, implementation,
+interfaces, and design decisions of the Metropolia Intelligent
+Senior Assistant (MISA).
 
 For the project introduction and motivation, see the [main README](../README.md).
 
@@ -13,6 +15,12 @@ For the project introduction and motivation, see the [main README](../README.md)
 | [MVP Scope](mvp_doc.md) | Functional requirements, dataset scope, and project boundaries |
 | [System Design](system_design.md) | Overall architecture, service boundaries, and technology decisions |
 | [Database Design](erd.md) | Relational database schema, entity relationships, and constraints |
+
+### Frontend
+
+| Document | Description |
+|---|---|
+| [Frontend Implementation](frontend_implementation.md) | React architecture, conversation interface, state management, and API integration |
 
 ### Application Backend
 
@@ -39,22 +47,26 @@ For the project introduction and motivation, see the [main README](../README.md)
 
 ## Operational Guides
 
-The following guides are reserved for environment configuration, local execution, testing, and deployment.
-
-| Planned document | Description |
+| Document | Description |
 |---|---|
-| `setup_guide.md` | Installation, dependencies, environment configuration, and data initialization |
-| `running_guide.md` | Service startup, local execution, and application usage |
-| `testing_guide.md` | API verification, integration testing, and troubleshooting |
+| [Setup Guide](setup_guide.md) | First-time installation, environment configuration, data ingestion, and database initialization |
+| [Running Guide](running_guide.md) | Application startup, functional verification, service monitoring, and troubleshooting |
 
+## Demonstration Dataset
 
-Links will be added when the corresponding guides are published.
+The [Demo Dataset](../demo_data/README.md) represents a fictional
+academic institution and contains no private Metropolia academic
+materials or actual student feedback.
+
+The Setup Guide describes the data initialization and ingestion
+procedures, including current compatibility limitations.
 
 ## Recommended Reading Order
 
 ```mermaid
 flowchart LR
     A[MVP Scope] --> B[System Design]
+
     B --> C[Database Design]
     B --> D[Application Backend]
     B --> E[AI Infrastructure]
@@ -73,12 +85,20 @@ flowchart LR
     J --> K[A2A Specialists]
     K --> L[Agent Orchestration]
     L --> F
+
+    F --> M[Frontend]
 ```
 
 ## Documentation Scope
 
-The documentation describes a local academic AI prototype.
+The documentation describes an independent academic AI prototype.
 
-The system uses synthetic student feedback. Institutional integration, authorized academic knowledge ingestion, and production deployment require additional permissions and safeguards.
+The system uses synthetic student feedback. Institutional integration,
+authorized academic knowledge ingestion, and production deployment
+require additional permissions and safeguards.
 
-Local verification results demonstrate selected functional scenarios rather than comprehensive production readiness.
+Private academic datasets, environment secrets, generated databases,
+and conversation histories must remain outside public version control.
+
+Local verification results demonstrate selected functional scenarios
+rather than comprehensive production readiness.

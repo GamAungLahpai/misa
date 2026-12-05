@@ -4,9 +4,10 @@
 
 ## Overview
 
-The Gateway is MISA's request-understanding layer.
+The Gateway is MISA's lightweight request-understanding layer.
 
-It classifies student intent, extracts academic references, evaluates request complexity, and validates course identities before specialist execution.
+It classifies student intent, extracts academic references,
+evaluates request complexity, and validates course identities.
 
 The Gateway does not generate academic answers.
 
@@ -22,31 +23,25 @@ flowchart LR
     V --> R[Course Resolver]
     R <--> M[MCP Course Search]
 
-    R --> D{Sufficient Valid Context?}
+    R --> D{Sufficient Context?}
     D -->|No| CL[Clarification]
     D -->|Yes| G[Gateway Result]
 
     G --> O[Orchestrator]
+    CL --> O
 ```
+
+The Gateway uses GPT-OSS 20B by default.
 
 ## Module Structure
 
-```text
-ai_service/gateway/
-├── schemas.py
-├── classifier.py
-├── course_resolver.py
-└── gateway.py
-```
-
 | Module | Responsibility |
 |---|---|
-| `schemas.py` | Structured classification contract |
-| `classifier.py` | Intent, entity, and complexity extraction |
-| `course_resolver.py` | Course identity validation |
-| `gateway.py` | Route selection and clarification handling |
-
-Classification instructions are maintained in `prompts/gateway_prompt.py`.
+| `gateway/schemas.py` | Structured classification contract |
+| `gateway/classifier.py` | Intent, reference, and complexity extraction |
+| `gateway/course_resolver.py` | Course identity validation |
+| `gateway/gateway.py` | Route selection and clarification handling |
+| `prompts/gateway_prompt.py` | Classification instructions |
 
 ## Structured Classification
 
@@ -66,11 +61,18 @@ Example:
     "intent": "course_info",
     "course_references": ["Neural Networks"],
     "academic_year": null,
-    "requires_planning": true
+    "requires_planning": false
 }
 ```
 
-Intent and complexity are evaluated in the same structured LLM call.
+Intent, academic references, and complexity are evaluated
+in the same structured inference operation.
+
+Strict JSON schemas and Pydantic validation ensure
+structural correctness.
+
+The shared LLM layer provides a corrective retry for
+recognized provider-side JSON validation failures.
 
 ## Intent Routing
 
@@ -83,34 +85,61 @@ Intent and complexity are evaluated in the same structured LLM call.
 | `general` | Direct general response |
 | `out_of_scope` | Direct scope response |
 
-The orchestrator determines whether the suggested route should be executed directly or expanded into a multi-agent plan.
+## Complexity Evaluation
+
+| Request | Expected Planning |
+|---|---|
+| Course credits or prerequisites | No |
+| Multiple factual questions about one course | No |
+| Feedback summary for one course | No |
+| Comparison between courses | Yes |
+| Combined academic information and feedback | Yes |
+| Complex academic planning | Yes |
+
+Direct specialist execution is preferred when sufficient.
+
+The orchestrator makes the final execution decision based
+on the planning indicator and resolved course references.
 
 ## Course Resolution
 
-Course references are validated using the MCP `search_courses` tool.
+Course references are validated through the MCP
+`search_courses` tool.
 
-Resolution supports exact case-insensitive matches and unique search results.
+Resolution supports exact case-insensitive matches
+and unique search results.
 
 | Outcome | Behaviour |
 |---|---|
-| `resolved` | Return the validated course record |
-| `ambiguous` | Request course clarification |
+| `resolved` | Return validated course |
+| `ambiguous` | Request clarification |
 | `not_found` | Request a more specific reference |
-| `missing_course_code` | Report unavailable course identity |
+| `missing_course_code` | Report unavailable identity |
 
-LLM-generated course identifiers are not accepted without validation.
+LLM-generated course identifiers are not accepted without
+validation.
 
 Feedback analysis requires an identifiable course.
 
 ## Conversational Context
 
-The classifier receives the current question, optional active course, and recent conversation history.
+The classifier receives:
 
-Explicit references in the current request take priority over historical references.
+- Current question.
+- Optional active course.
+- Up to ten recent conversation messages.
 
-Conversation history supports follow-up questions without introducing an additional inference call.
+Explicit references take priority over historical references.
 
-Previous assistant messages are treated as contextual information rather than authoritative academic evidence.
+The classification prompt supports informal language,
+grammatical mistakes, incomplete sentences, and follow-up
+questions.
+
+Conceptual academic questions do not necessarily require
+a corresponding course record.
+
+Previous assistant messages provide context rather than
+authoritative academic evidence.
 
 ## Gateway Interface
 
@@ -132,17 +161,18 @@ The result contains:
 - `requires_planning`
 - `clarification`
 
-Validated course records are forwarded to the orchestrator and specialist agents.
+Validated course records are forwarded to the orchestrator
+and relevant specialists.
 
-## Design Decisions and Limitations
+## Limitations
 
-- Lightweight inference separates request understanding from reasoning.
-- Pydantic provides schema validation.
-- Deterministic course resolution reduces invented identifiers.
-- Complexity evaluation avoids unnecessary multi-agent planning.
-- Course abbreviations and ambiguous references may require clarification.
-- Classification accuracy can vary between model responses.
-- Missing records do not establish that a course is absent from the complete institutional curriculum.
+- Classification accuracy may vary between model responses.
+- Schema validation does not guarantee semantic correctness.
+- Ambiguous course references may require clarification.
+- Course resolution depends on available academic data.
+- Conversation context is limited to recent messages.
+- Academic-year filtering is not supported by every retrieval tool.
+- Prompt-based scope restrictions are not a security guarantee.
 
 ## Related Documentation
 

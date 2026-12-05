@@ -70,6 +70,10 @@ Simple academic requests are delegated directly to relevant specialists, while c
 
 The system minimizes unnecessary AI reasoning by delegating structured queries and numerical calculations to deterministic software components.
 
+Model selection is based on specialist responsibilities. Lightweight models handle classification, planning, and factual retrieval, while larger models handle more complex academic reasoning.
+
+The inference layer supports bounded tool execution, request-level tool caching, structured-output retries, and automatic model fallback when the reasoning model reaches its rate limit.
+
 For detailed architecture, service boundaries, and communication workflows, see [System Design](docs/system_design.md).
 
 ## Extensibility and Interoperability
@@ -92,13 +96,13 @@ External integrations would require appropriate authorization and access control
 
 | Component | Technology |
 |---|---|
-| Frontend | React (planned interface) |
+| Frontend | React, JavaScript, Vite, Tailwind CSS |
 | Application Backend | Flask |
 | Application Database | SQLite |
 | Independent AI Service | FastAPI |
 | AI Architecture | Hybrid Multi-Agent System |
 | LLM Inference | Groq |
-| Gateway Model | GPT-OSS 20B |
+| Lightweight Model | GPT-OSS 20B |
 | Reasoning Model | GPT-OSS 120B |
 | Knowledge Retrieval | RAG |
 | Vector Database | ChromaDB |
@@ -125,6 +129,7 @@ The MVP is designed to demonstrate:
 - Anonymous, context-aware conversations.
 - Selective multi-agent reasoning.
 - Privacy-aware data ingestion.
+- A responsive conversational interface with persistent history, appearance settings, and progressive response rendering.
 
 Broader curriculum coverage, advanced career recommendations, institutional authentication, and live academic system integration are potential future extensions.
 
@@ -142,36 +147,28 @@ Relevant conversation context is transmitted to the external LLM provider during
 
 Future integration with Metropolia's academic systems and actual student feedback would require institutional authorization, validated privacy safeguards, access controls, and compliance with applicable data protection requirements.
 
+## Getting Started
+
+Interested in exploring MISA or running it locally?
+
+```mermaid
+flowchart LR
+    A[Clone Repository] --> B[Setup Guide]
+    B --> C[Running Guide]
+    C --> D[Explore MISA]
+```
+
+1. Clone this repository.
+2. Follow the [Setup Guide](docs/setup_guide.md) to install dependencies, configure the environment, and initialize the databases.
+3. Follow the [Running Guide](docs/running_guide.md) to start and verify the application.
+
+A [fictional demonstration dataset](demo_data/README.md) is provided separately from the private academic dataset.
+
+The demonstration dataset contains no actual Metropolia academic materials or student feedback. Compatibility with the existing ingestion scripts requires verification before a complete fresh-install workflow can be guaranteed.
+
 ## Documentation
 
-The complete technical documentation is available in the [Documentation Index](docs/README.md).
-
-### System Design
-
-- [MVP Scope](docs/mvp_doc.md)
-- [System Architecture](docs/system_design.md)
-- [Entity Relationship Diagram](docs/erd.md)
-
-### Application Backend
-
-- [Backend Implementation](docs/backend_implementation.md)
-- [Chat API and Conversational Memory](docs/chat_memory_implementation.md)
-
-### AI Infrastructure
-
-- [Retrieval-Augmented Generation](docs/rag_implementation.md)
-- [Model Context Protocol](docs/mcp_implementation.md)
-- [LLM Integration and Tool Calling](docs/llm_implementation.md)
-
-### Agent Architecture
-
-- [AI Gateway](docs/gateway_implementation.md)
-- [Agent-to-Agent Architecture](docs/a2a_implementation.md)
-- [Hybrid Multi-Agent Orchestration](docs/orchestration_implementation.md)
-
-### Operational Guides
-
-Installation, environment configuration, local execution, testing, and deployment guides are listed in the [Documentation Index](docs/README.md#operational-guides).
+For detailed information about the system architecture, database design, frontend, backend, AI infrastructure, and agent implementation, see the [Technical Documentation Index](docs/README.md).
 
 ## Long-Term Vision
 

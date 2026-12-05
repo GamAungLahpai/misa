@@ -6,7 +6,7 @@
 
 MISA uses the Model Context Protocol (MCP) to expose reusable academic and retrieval functionality through standardized tool interfaces.
 
-MCP separates tool execution from model reasoning and prevents AI components from requiring direct database access.
+MCP separates tool execution from model reasoning and prevents specialist agents from requiring direct database access.
 
 ## Architecture
 
@@ -88,6 +88,8 @@ The MCP server exposes 13 read-only tools.
 
 The client endpoint is configured through `MCP_SERVER_URL`.
 
+Tool discovery and execution currently establish independent MCP client sessions.
+
 ## Tool Execution
 
 ```mermaid
@@ -107,6 +109,21 @@ sequenceDiagram
 
 The shared LLM tool executor adapts MCP schemas to the model provider's format and normalizes returned content.
 
+## Specialist Tool Access
+
+| Component | Tool Access |
+|---|---|
+| AI Gateway | Deterministic course search |
+| Course Agent | Nine academic and knowledge retrieval tools |
+| Feedback Agent | Deterministic statistics and full-course feedback retrieval |
+| Study Advisor | All 13 registered tools |
+
+Specialist allowlists restrict the tools exposed to the LLM.
+
+Successful tool results are cached within each tool-assisted inference request to avoid repeated identical MCP calls.
+
+Caching is managed by the LLM tool executor rather than the MCP server.
+
 See [LLM Implementation](llm_implementation.md) for the model tool-calling workflow.
 
 ## Design Decisions
@@ -116,12 +133,17 @@ See [LLM Implementation](llm_implementation.md) for the model tool-calling workf
 - Use stateless transport for read-only tool execution.
 - Maintain conversation state outside the MCP server.
 - Bind tool services to local interfaces.
+- Restrict unnecessary tool exposure through specialist allowlists.
 
 ## Limitations
 
-MCP authentication, authorization, and production monitoring are not implemented. Connection reuse may require optimization under higher request volumes.
+- MCP authentication, authorization, and production monitoring are not implemented.
+- Specialist allowlists are not server-level access controls.
+- Independent client sessions introduce connection overhead.
+- Request-level caching does not persist across requests.
+- Academic knowledge retrieval depends on authorized document indexing.
 
-Academic knowledge retrieval remains dependent on approved document indexing.
+External MCP integrations require appropriate access controls and source authorization.
 
 ## Related Documentation
 

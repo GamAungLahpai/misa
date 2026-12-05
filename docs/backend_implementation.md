@@ -8,11 +8,13 @@ The Flask backend manages structured academic information, numerical feedback an
 
 It provides the application-facing REST API and acts as the authoritative access layer for SQLite.
 
+The React frontend communicates with Flask, while the independent FastAPI service accesses structured academic information through controlled APIs.
+
 ## Architecture
 
 ```mermaid
 flowchart LR
-    C[Client] --> F[Flask Application]
+    C[React Frontend] --> F[Flask Application]
 
     F --> R[Academic and Chat Routes]
     R --> S[Domain Services]
@@ -83,11 +85,19 @@ The ingestion modules reside in `ingestion/`:
 
 Academic records are imported before dependent feedback and course relationships.
 
-The database schema is documented in [Database Design](erd.md).
+The original prototype dataset contains 18 course implementations and 540 synthetic feedback records.
+
+A separate fictional demonstration dataset is provided in `demo_data/`. Its compatibility with the current ingestion scripts requires verification.
+
+SQLite is stored locally in `storage/sqlite/misa.db` and does not require a separate database server.
+
+See the [Database Design](erd.md) and [Setup Guide](setup_guide.md) for schema details and initialization procedures.
 
 ## REST API Reference
 
 Base URL: `http://127.0.0.1:5000`
+
+The backend exposes 18 REST API endpoints.
 
 ### Academic APIs
 
@@ -139,6 +149,16 @@ The service uses SQL `COUNT()`, `AVG()`, and grouped rating distributions.
 
 Missing rating categories are represented by zero counts. All prototype feedback records are synthetic.
 
+## Frontend Integration
+
+The React frontend communicates with the Flask REST API through the Vite development proxy.
+
+Flask manages conversation persistence and coordinates AI requests through FastAPI.
+
+The frontend receives complete generated responses without accessing internal AI services or databases directly.
+
+See [Frontend Implementation](frontend_implementation.md) for client-side architecture.
+
 ## Design Decisions
 
 | Decision | Rationale |
@@ -149,6 +169,7 @@ Missing rating categories are represented by zero counts. All prototype feedback
 | SQL-based statistics | Deterministic numerical calculations |
 | UUID sessions | Anonymous conversation management |
 | Partial context updates | Preserve unrelated session information |
+| Centralized database access | Maintain clear application and AI service boundaries |
 
 ## Limitations
 
@@ -158,10 +179,15 @@ Missing rating categories are represented by zero counts. All prototype feedback
 - Authentication and session access controls are not implemented.
 - Public deployment requires rate limiting and retention policies.
 
-Local verification covered academic retrieval, feedback distribution, session management, message persistence, and contextual chat integration. Comprehensive automated testing is not established.
+Local verification covered academic retrieval, feedback distribution, session management, message persistence, and contextual chat integration.
+
+Comprehensive automated testing and fictional dataset ingestion verification remain pending.
 
 ## Related Documentation
 
 - [Database Design](erd.md)
 - [Chat API and Memory](chat_memory_implementation.md)
 - [MCP Implementation](mcp_implementation.md)
+- [Frontend Implementation](frontend_implementation.md)
+- [Setup Guide](setup_guide.md)
+- [Running Guide](running_guide.md)

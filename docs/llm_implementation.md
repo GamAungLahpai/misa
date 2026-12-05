@@ -4,134 +4,152 @@
 
 ## Overview
 
-The LLM layer provides shared model inference, structured request understanding, and tool-assisted reasoning.
-
-Model access is separated from specialist logic, application persistence, and A2A communication.
+The LLM layer provides shared model inference, structured output,
+and tool-assisted reasoning independently of specialist logic.
 
 ## Model Configuration
 
-| Responsibility | Model |
+| Responsibility | Default Model |
 |---|---|
-| Gateway classification and planning | `openai/gpt-oss-20b` |
-| Specialist reasoning and synthesis | `openai/gpt-oss-120b` |
+| Gateway and Planner | `openai/gpt-oss-20b` |
+| Course Agent | `openai/gpt-oss-20b` |
+| Feedback Agent | `openai/gpt-oss-120b` |
+| Study Advisor Agent | `openai/gpt-oss-120b` |
+| Synthesizer | `openai/gpt-oss-120b` |
 
-Models are accessed through the asynchronous Groq Python SDK.
+Models are accessed through the asynchronous Groq Python SDK
+and configured through environment variables.
 
-Model identifiers are configurable through environment variables.
+```mermaid
+flowchart LR
+    G[Gateway and Planner] --> L[GPT-OSS 20B]
+    C[Course Agent] --> L
+
+    F[Feedback Agent] --> H[GPT-OSS 120B]
+    S[Study Advisor] --> H
+    Y[Synthesizer] --> H
+
+    H -. Rate Limit Fallback .-> L
+```
 
 ## Module Structure
 
-```text
-ai_service/
-├── config.py
-├── llm/
-│   ├── groq_client.py
-│   ├── tool_adapter.py
-│   └── tool_executor.py
-└── prompts/
-```
-
 | Module | Responsibility |
 |---|---|
-| `groq_client.py` | Text inference and structured output |
-| `tool_adapter.py` | Translate MCP schemas into Groq function definitions |
-| `tool_executor.py` | Execute tools and manage bounded inference loops |
-| `config.py` | Shared credentials and model configuration |
+| `llm/groq_client.py` | Inference, structured output, retry and fallback |
+| `llm/tool_adapter.py` | Convert MCP schemas into Groq tool definitions |
+| `llm/tool_executor.py` | Tool execution, caching and inference loops |
+| `config.py` | Provider credentials and model configuration |
 | `prompts/` | Shared and role-specific instructions |
 
 ## Inference Interfaces
 
 | Function | Responsibility |
 |---|---|
-| `generate_completion()` | Return the completion message and optional tool calls |
-| `generate_response()` | Return generated response text |
-| `generate_structured_response()` | Produce JSON-schema-constrained output |
-| `get_groq_tools()` | Discover and adapt MCP tool definitions |
-| `execute_tool()` | Invoke an MCP tool and normalize its result |
-| `run_with_tools()` | Execute bounded tool-assisted inference |
-
-Structured outputs are validated using Pydantic before being used for application decisions.
+| `generate_completion()` | Return completion message and optional tool calls |
+| `generate_response()` | Generate text responses |
+| `generate_structured_response()` | Generate schema-constrained JSON |
+| `get_groq_tools()` | Discover and adapt MCP tools |
+| `execute_tool()` | Execute an MCP tool |
+| `run_with_tools()` | Manage tool-assisted inference |
 
 ## Tool-Calling Workflow
 
 ```mermaid
-sequenceDiagram
-    participant A as Specialist
-    participant E as Tool Executor
-    participant L as Groq
-    participant M as MCP Server
+flowchart TD
+    A[Specialist Request] --> B[Discover MCP Tools]
+    B --> C[LLM Inference]
+    C --> D{Tool Calls?}
 
-    A->>E: Messages and tool allowlist
-    E->>M: Discover tool schemas
-    M-->>E: Tool definitions
+    D -->|No| R[Final Response]
+    D -->|Yes| E{Cached Result?}
 
-    loop Maximum five iterations by default
-        E->>L: Messages and available tools
-        L-->>E: Completion or tool calls
+    E -->|Yes| F[Reuse Result]
+    E -->|No| G[Execute Tool and Cache Success]
 
-        opt Tool calls requested
-            E->>M: Execute requested tools
-            M-->>E: Tool results
-            Note over E: Append tool calls and results to context
-        end
-    end
+    F --> H[Update Context]
+    G --> H
 
-    E-->>A: Final response
+    H --> I{Continue?}
+    I -->|Yes| C
+    I -->|No| J[Final Inference Without Tools]
+    J --> R
 ```
 
-The executor checks MCP error status and decodes JSON serialized in text content blocks.
+The executor:
 
-Specialists can restrict the tools exposed to the model through an allowlist.
+- Restricts available tools through specialist allowlists.
+- Supports eight inference iterations by default.
+- Caches successful tool results using tool names and arguments.
+- Stops when all requested tools repeat cached calls.
+- Generates a final answer without tools when the loop limit is reached.
 
-The Feedback Agent uses a separate deterministic evidence collection path, retrieving summary statistics and synthetic comments concurrently before generating a response.
+The cache is limited to the current inference request.
+
+The Feedback Agent uses deterministic evidence collection
+instead of an iterative tool-calling loop.
+
+## Reliability
+
+### Model Fallback
+
+Ordinary completions automatically fall back to GPT-OSS 20B
+when the reasoning model encounters a rate limit.
+
+Fallback is attempted once per completion. Automatic SDK
+retries are disabled for ordinary completions.
+
+### Structured Output Retry
+
+Gateway and Planner inference use strict JSON schemas.
+
+Recognized provider-side JSON validation failures trigger
+one corrective retry at temperature zero.
+
+Pydantic validates structured results before they are used
+for application decisions.
 
 ## Prompt Composition
 
 ```mermaid
 flowchart LR
-    B[Shared MISA Base Prompt] --> C[Course Prompt]
+    B[Base Prompt] --> C[Course Prompt]
     B --> F[Feedback Prompt]
     B --> S[Study Advisor Prompt]
     B --> Y[Synthesizer Prompt]
-
-    G[Gateway Prompt] --> GC[Structured Classification]
-    P[Planner Prompt] --> PC[Structured Planning]
 ```
 
-The shared base prompt defines communication style, academic grounding, contextual understanding, and feedback handling.
+Gateway and Planner prompts remain independent because they
+produce structured internal decisions.
 
-Gateway and Planner prompts remain separate because they produce structured internal decisions rather than student-facing answers.
+## Performance
 
-## Environment Configuration
+A local comparison measured Course Agent performance
+using two different models for the same question.
 
-| Variable | Purpose |
-|---|---|
-| `GROQ_API_KEY` | Model provider credentials |
-| `GROQ_GATEWAY_MODEL` | Lightweight inference model |
-| `GROQ_REASONING_MODEL` | Specialist reasoning model |
-| `MCP_SERVER_URL` | Remote tool endpoint |
-| `FLASK_BASE_URL` | Academic application endpoint |
+| Measurement | GPT-OSS 120B | GPT-OSS 20B |
+|---|---:|---:|
+| Specialist execution | 25.71 s | 2.72 s |
+| Total orchestration | 27.13 s | 3.96 s |
 
-Credentials must remain outside public version control.
+The lightweight model reduced observed total latency by
+approximately 85.4%.
 
-## Design Decisions
-
-- Shared provider access reduces duplicated inference code.
-- Structured outputs constrain routing and planning decisions.
-- Tool adapters isolate provider-specific function schemas.
-- Bounded execution limits uncontrolled inference loops.
-- Numerical calculations remain outside the LLM.
+This represents a single comparison rather than a
+comprehensive benchmark.
 
 ## Limitations
 
-Model output is probabilistic. Structured output validation does not guarantee factual accuracy or appropriate reasoning.
-
-Observed responses demonstrate the need for stronger academic grounding, concise communication, and consistent synthetic-data handling.
-
-Only authorized information may be transmitted to the external inference provider.
+- Model responses remain probabilistic.
+- Fallback models may provide different reasoning quality.
+- Exhausted model quotas can prevent response generation.
+- Structured-output retry requires further targeted testing.
+- Tool caching does not persist across requests.
+- Only authorized information may be transmitted to Groq.
 
 ## Related Documentation
 
 - [MCP Implementation](mcp_implementation.md)
 - [AI Gateway](gateway_implementation.md)
 - [Agent Orchestration](orchestration_implementation.md)
+- [Setup Guide](setup_guide.md)

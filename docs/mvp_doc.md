@@ -43,5 +43,11 @@
 
 - Progressive text rendering is a frontend animation rather than
   native LLM token streaming.
-- Conversation history is associated with the current browser.
-- User authentication is outside the initial scope.
+- Conversation messages are persisted in SQLite, while conversation
+  identifiers and titles are maintained in browser localStorage.
+- Cross-device conversation synchronization is not implemented.
+- User authentication and session authorization are outside
+  the initial scope.
+
+For implementation details, see
+[Frontend Implementation](frontend_implementation.md).

@@ -2,22 +2,29 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 
 # IDE
 .idea/
+.vscode/
 
 # Environment variables
 .env
+.env.*
+!.env.example
 
-# Sensitive academic data
-data/raw_data.txt
-data/cleaned.md
+# Private datasets
+/data/
 
-# Databases
+# Generated database storage
+/storage/
+chroma_db/
 *.db
 *.db-wal
 *.db-shm
-chroma_db/
+*.sqlite3
+*.sqlite3-wal
+*.sqlite3-shm
 
 # Frontend
 node_modules/
@@ -25,9 +32,6 @@ dist/
 
 # macOS
 .DS_Store
-
-# Generated database storage
-storage/
 
 # Service logs and runtime files
 /logs/

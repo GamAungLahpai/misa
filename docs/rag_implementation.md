@@ -60,9 +60,13 @@ ingestion/
 | `course_knowledge` | Academic descriptions and learning objectives | 0 |
 | `student_feedback` | Synthetic feedback comments | 540 |
 
+These counts represent the original local prototype dataset.
+
 The academic collection remains empty pending source authorization.
 
-## Academic Document Indexing
+The separate public demonstration dataset contains 180 synthetic feedback records. Its ingestion compatibility requires verification.
+
+## Academic Document Preparation
 
 ```mermaid
 flowchart LR
@@ -70,9 +74,9 @@ flowchart LR
     P --> S[Section Detection]
     S --> C[Token Chunking]
     C --> M[Metadata]
-    M --> G[Authorization Gate]
-    G -->|Approved only| E[Embeddings]
-    E --> V[(ChromaDB)]
+    M --> R[Prepared Chunks]
+    R -. Approved sources only .-> E[Embeddings]
+    E -.-> V[(ChromaDB)]
 ```
 
 The academic importer identifies course headings and recognized academic sections before splitting documents.
@@ -86,7 +90,9 @@ The academic importer identifies course headings and recognized academic section
 
 Each chunk retains its course name, section heading, course and implementation codes, source metadata, and indexing eligibility.
 
-A local preparation run produced 209 chunks from 17 course records. Prepared academic chunks are not equivalent to authorized indexed documents.
+A local preparation run produced 209 chunks from 17 course records.
+
+The current importer prepares chunks locally but does not automatically index them. Dashed connections represent the subsequent authorized indexing stage.
 
 ## Feedback Indexing
 
@@ -162,17 +168,22 @@ Semantic feedback retrieval is exposed through MCP, although the dedicated Feedb
 - Full-course retrieval improves coverage for small datasets but requires additional limits as data grows.
 - Semantic ranking relevance varies across queries.
 - Academic-year filtering and advanced reranking are not implemented.
+- Academic knowledge indexing remains pending authorization.
 
 ## Data Authorization
 
-Academic documents require explicit source eligibility before indexing or external inference.
+Academic documents require appropriate source authorization before indexing or external inference.
 
 Synthetic feedback must not be represented as genuine student experiences or institutional statistics.
 
 Metadata filters supplement source authorization but do not replace it.
+
+Private source documents and generated vector databases remain outside public version control.
 
 ## Related Documentation
 
 - [Database Design](erd.md)
 - [MCP Implementation](mcp_implementation.md)
 - [LLM Implementation](llm_implementation.md)
+- [Setup Guide](setup_guide.md)
+- [Demonstration Dataset](../demo_data/README.md)
